@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>KEEL — Business Case</title>
+<link rel="stylesheet" href="_deck.css">
+</head><body>
+
+<!-- ═══ 1 · COVER ═══════════════════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:space-between">
+  <div class="eyebrow">Supply Chain Disruption Control Agent · Business Case</div>
+  <div class="col" style="gap:26px">
+    <h1 style="font-size:82px;letter-spacing:-.03em">KEEL</h1>
+    <div class="rule" style="width:120px;background:#C5B3D3;height:2px"></div>
+    <p class="lede" style="font-size:24px;max-width:62ch">
+      An autonomous operations controller that keeps a production line running when suppliers fail —
+      detecting disruption, <strong>challenging supplier claims against hard evidence</strong>,
+      sourcing alternates, allocating recovery under budget and certification constraints, and
+      escalating with a decision brief instead of an alert.
+    </p>
+  </div>
+  <div class="g4" style="gap:20px">
+    <div><div class="eyebrow">Not</div><p class="small" style="margin-top:6px">A chatbot. A dashboard. A document assistant. A fixed workflow.</p></div>
+    <div><div class="eyebrow">Is</div><p class="small" style="margin-top:6px">An operator that acts over multiple steps and leaves a verifiable trail.</p></div>
+    <div><div class="eyebrow">Built</div><p class="small" style="margin-top:6px">A deployed web application. Real agent, real solvers, simulated world.</p></div>
+    <div><div class="eyebrow">Named for</div><p class="small" style="margin-top:6px">The keel — the member that keeps a ship from capsizing.</p></div>
+  </div>
+  <div class="foot"><span>Hackers Occupied · Pune</span><span>22 Aug 2026</span></div>
+</section>
+
+<!-- ═══ 2 · THESIS ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The thesis, in one fact</div>
+  <div class="body">
+    <h1>Two companies. The same fire.<br>The same signal. A $2.34 billion difference.</h1>
+    <div class="g2" style="margin-top:6px">
+      <div class="card bad">
+        <div class="k">Ericsson</div>
+        <p class="small"><strong>Accepted the estimate.</strong> Philips said the Albuquerque plant
+        would recover in about a week. Ericsson filed it, waited, and escalated three weeks later.
+        Recovery actually took months.</p>
+        <p class="small">Lost <strong>$2.34bn</strong> in its mobile phone division and exited
+        handset manufacturing.</p>
+      </div>
+      <div class="card ok">
+        <div class="k">Nokia</div>
+        <p class="small"><strong>Refused the estimate.</strong> Challenged the recovery figure,
+        demanded specifics, escalated within days, put engineers on site and locked alternate
+        capacity before the market knew.</p>
+        <p class="small">Shipped through the quarter and <strong>took share</strong>.</p>
+      </div>
+    </div>
+    <div class="card acc">
+      <p style="font-size:17px"><strong>The difference was not information. Both had the same signal
+      on the same day.</strong> The difference was whether anybody challenged a supplier's estimate
+      against evidence, quantified the exposure, and escalated with a decision rather than an alert.</p>
+      <p class="small" style="color:var(--accent-ink)"><strong>KEEL is the Nokia response, in software — applied to every part number, every day.</strong></p>
+    </div>
+    <p class="src">17 March 2000, Philips semiconductor plant fire, Albuquerque NM. Widely documented in the supply-chain risk literature (Sheffi, <em>The Resilient Enterprise</em>).</p>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>02 · The thesis</span></div>
+</section>
+
+<!-- ═══ 3 · DIVIDER: RESEARCH ═══════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:center;gap:18px">
+  <div class="eyebrow">Part one</div>
+  <h1 style="font-size:64px">What the research<br>actually says</h1>
+  <p class="lede" style="font-size:20px;max-width:60ch">We did not start from the brief. We started
+  from the failure literature and the 2025–26 disruption record, and let the findings choose the
+  problem worth solving.</p>
+  <div class="chips" style="margin-top:14px">
+    <span class="chip acc">Five findings</span><span class="chip">One gap</span><span class="chip">One product</span>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>03</span></div>
+</section>
+
+<!-- ═══ 4 · FINDING 1 ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Finding 1 of 5 · where the time goes</div>
+  <div class="body">
+    <h2>Detection is close to solved. The forty hours after detection are not.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">Time to detect a disruption</div><div class="stat ok">8.7 h</div>
+        <p class="small">News feeds, port data, AIS, weather, supplier alerts. Effectively commoditised.</p></div>
+      <div class="card bad"><div class="k">Time to understand its impact</div><div class="stat bad">40.9 h</div>
+        <p class="small">Which parts, which orders, which customers, how much revenue, what to do
+        about it. Done by hand, across systems.</p></div>
+      <div class="card"><div class="k">Systems touched for one decision</div><div class="stat">3–10</div>
+        <p class="small">ERP, email, spreadsheets, vendor portals, carrier tracking, finance.
+        Reported by 75% of teams.</p></div>
+    </div>
+    <div class="card soft">
+      <p style="font-size:16.5px"><strong>The bottleneck is interpretation, not sensing.</strong>
+      A buyer covering 200–400 part numbers cannot spend forty hours on one vague email — so the
+      assessment does not happen. The email is filed as “acknowledged”, the delayed delivery keeps
+      counting as inbound stock, and the shortage becomes visible when the line stops.</p>
+    </div>
+    <p class="src">Vendor and industry-survey figures — see Sources. Procurement separately reports ~31% of its time spent on manual and paper process (Ivalua).</p>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>04 · Research</span></div>
+</section>
+
+<!-- ═══ 5 · FINDING 2 ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Finding 2 of 5 · why more visibility did not help</div>
+  <div class="body">
+    <h2>Control towers largely failed at their actual job — and alert fatigue is the symptom.</h2>
+    <div class="g23">
+      <div class="tw">
+        <table>
+          <tr><th>What the layer optimises</th><th>Real limitation</th></tr>
+          <tr><td class="hd">Control towers</td><td>Only <b>22%</b> of &gt;$1B-revenue shippers call theirs highly effective at <em>driving action</em>. Built as reporting projects, not decision projects.</td></tr>
+          <tr><td class="hd">SCRM platforms</td><td>Risk at <b>entity</b> level, not part level. “Supplier X is risky” — not “which order stops, and when”.</td></tr>
+          <tr><td class="hd">Questionnaires &amp; audits</td><td>Point-in-time, self-reported, stale by roughly 18 months at sub-tier.</td></tr>
+          <tr><td class="hd">Inventory buffers</td><td>Static hedges, often on the wrong SKUs. A direct margin cost.</td></tr>
+          <tr><td class="hd">Dual sourcing</td><td>78% adopted it for critical materials. The second source is often the same fab, region or Tier 2 — and frequently unqualified.</td></tr>
+        </table>
+      </div>
+      <div class="col">
+        <div class="card acc"><div class="k">The pattern</div>
+          <p class="small">Every layer above optimises <strong>sensing</strong> or <strong>static
+          structural hedging</strong>. Almost nothing optimises the <strong>decision and the
+          execution in the 48 hours after a signal</strong>.</p></div>
+        <div class="card"><div class="k">Consequence</div>
+          <p class="small">Visibility was built ahead of response capacity, so problems now arrive
+          faster than the organisation can absorb them. That is alert fatigue, and it is a
+          <em>throughput</em> problem, not a data problem.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>05 · Research</span></div>
+</section>
+
+<!-- ═══ 6 · FINDING 3 ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Finding 3 of 5 · the inputs themselves are unreliable</div>
+  <div class="body">
+    <h2>Three inputs a planner must treat as adversarial — that every tool assumes are true.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">The ERP number</div><div class="stat bad">65%</div>
+        <p class="small">of ~370,000 inventory records at a major retailer were inaccurate.
+        Where the system <em>overstates</em> stock, replenishment fires too late and the line stops.</p>
+        <p class="tiny">DeHoratius &amp; Raman, <em>Management Science</em>, 2008</p></div>
+      <div class="card"><div class="k">The supplier reply</div>
+        <p class="small mono" style="font-size:12px;color:var(--ink)">“Delivery may be delayed by 5-7 days.
+        We are trying to resolve this and will update soon.”</p>
+        <p class="small">Parses as “acknowledged” in every ERP on earth. It contains
+        <strong>no date, no quantity and no commitment</strong> — yet the delivery keeps counting as
+        inbound stock.</p></div>
+      <div class="card"><div class="k">The claim of fact</div>
+        <p class="small mono" style="font-size:12px;color:var(--ink)">“The shipment has been dispatched
+        and is on its way.”</p>
+        <p class="small">A shipping label generated to answer the question, with no pickup behind it.
+        Believing it and standing down alternate sourcing <strong>is the Ericsson decision</strong>.</p></div>
+    </div>
+    <div class="card warn">
+      <p style="font-size:16.5px"><strong>Nothing in the standard stack checks any of these.</strong>
+      An ERP stores the number it was given. A control tower forwards the message it received. The
+      verification step exists only in the heads of experienced buyers — and only when they have time.</p>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>06 · Research</span></div>
+</section>
+
+<!-- ═══ 7 · FINDING 4 ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Finding 4 of 5 · the governance vacuum</div>
+  <div class="body">
+    <h2>Everyone is shipping agents. Almost nobody is governing them.</h2>
+    <div class="g4">
+      <div class="card"><div class="k">Deploy AI in supply chain</div><div class="stat sm">88%</div><p class="tiny">IDC</p></div>
+      <div class="card bad"><div class="k">Govern it</div><div class="stat sm bad">12%</div><p class="tiny">IDC</p></div>
+      <div class="card"><div class="k">Autonomous decisioning by 2030</div><div class="stat sm">50%</div><p class="tiny">Gartner projection, up from 5% in 2025</p></div>
+      <div class="card acc"><div class="k">Incumbents already here</div><p class="small">Kinaxis, o9, Blue Yonder, SAP, Oracle — all shipped supply-chain agents across 2025–26.</p></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="k">What that means competitively</div>
+        <p class="small">The <strong>planning-suite agent layer is owned</strong> — and it requires
+        the suite. What is unowned is <strong>trust, evidence and governance around an agent's
+        decisions</strong>, and the entire mid-market that runs no planning suite at all.</p></div>
+      <div class="card acc"><div class="k">What we built toward</div>
+        <p class="small">An agent that <em>acts</em> must ship with an evidence trail, an authority
+        threshold, an approval brief and an audit log — or it never clears procurement, an internal
+        auditor, or a high-risk AI assessment. <strong>We treated that as the product, not as paperwork.</strong></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>07 · Research</span></div>
+</section>
+
+<!-- ═══ 8 · FINDING 5 ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Finding 5 of 5 · who is left out</div>
+  <div class="body">
+    <h2>The mid-market is structurally unserved — and it is running on a workbook.</h2>
+    <div class="g23">
+      <div class="col">
+        <div class="card"><div class="k">The buyer we are building for</div>
+          <p class="small">A mid-size manufacturer: a handful of people covering sourcing,
+          onboarding, compliance and supplier relationships across hundreds of suppliers.
+          <strong>No risk function. No planning suite. No integration budget.</strong></p></div>
+        <div class="card bad"><div class="k">Their actual incumbent tool</div>
+          <p class="small"><strong>Spreadsheets and email remain the most-used supply-chain risk tool
+          in 2026.</strong> That is not an adoption gap; it is the market's true baseline.</p></div>
+        <div class="card"><div class="k">Why enterprise SCRM does not reach them</div>
+          <p class="small">Resilinc, Everstream, Interos and Z2Data are priced and implemented for the
+          Fortune 500. A six-month integration project is not available to a plant with four people
+          in procurement.</p></div>
+      </div>
+      <div class="card acc" style="justify-content:center">
+        <div class="k">The design consequence</div>
+        <p style="font-size:17px;line-height:1.5">If the buyer's system of record is a workbook,
+        then <strong>the workbook is the ERP</strong> — and connecting to it directly is not a
+        compromise or a demo shortcut.</p>
+        <p class="small" style="color:var(--accent-ink)">This one finding is why KEEL reads and
+        writes <strong>.xlsx</strong> as a first-class data source, and why it can watch a live sheet
+        and replan the moment somebody edits a cell. <strong>Nobody asked us for this. It is the
+        difference between a demo and something a plant could use on Monday.</strong></p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>08 · Research</span></div>
+</section>
+
+<!-- ═══ 9 · THE GAP ═════════════════════════════════════════════════════ -->
+<section class="slide dark">
+  <div class="eyebrow">What the five findings add up to</div>
+  <div class="body">
+    <h2 style="font-size:38px">The unsolved problem is not seeing the disruption.<br>
+    It is deciding what to do about it, defensibly, in the next 48 hours.</h2>
+    <div class="g3" style="margin-top:8px">
+      <div class="card"><div class="k">Everyone optimises</div>
+        <p class="small">Sensing · alerting · static hedging</p></div>
+      <div class="card"><div class="k">Almost nobody optimises</div>
+        <p class="small">Impact assessment · option generation · evidence-checked execution ·
+        escalation quality</p></div>
+      <div class="card"><div class="k">Nobody serves</div>
+        <p class="small">The company with no risk team, no planning suite, and a workbook for an ERP</p></div>
+    </div>
+    <div class="rule"></div>
+    <p class="lede" style="font-size:22px;max-width:none"><strong>KEEL attacks the impact-assessment
+    and response loop — for a company that cannot afford a twelve-person risk team — compressing
+    forty hours into minutes and producing an auditable, evidence-backed decision rather than another alert.</strong></p>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>09 · The gap</span></div>
+</section>
+
+<!-- ═══ 10 · DIVIDER: SOLUTION ══════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:center;gap:18px">
+  <div class="eyebrow">Part two</div>
+  <h1 style="font-size:64px">How we solve it</h1>
+  <p class="lede" style="font-size:20px;max-width:62ch">One loop, eight modules, and a hard rule
+  about which parts of the decision a language model is allowed to touch.</p>
+  <div class="foot"><span>KEEL · Business Case</span><span>10</span></div>
+</section>
+
+<!-- ═══ 11 · THE LOOP ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The product in one loop</div>
+  <div class="body">
+    <h2>It runs the buyer's Tuesday, one step at a time, and shows its working at every step.</h2>
+    <div class="flow">
+      <div class="step"><span class="n">01</span><span class="t">Perceive</span>
+        <span class="d">Re-reads inventory, orders, schedule, mail and the live spreadsheet. Reconciles every stock signal.</span></div>
+      <div class="step"><span class="n">02</span><span class="t">Rank the risk</span>
+        <span class="d">Which component actually threatens production, by severity and time to stockout.</span></div>
+      <div class="step llm"><span class="n">03</span><span class="t">Decide the next move</span>
+        <span class="d">The one judgement call per cycle: what is the most useful next action, and what do I expect to learn?</span></div>
+      <div class="step"><span class="n">04</span><span class="t">Act</span>
+        <span class="d">Chase a supplier. Verify a claim. Cost the options. Raise the orders. Move a low-priority run.</span></div>
+      <div class="step"><span class="n">05</span><span class="t">Escalate — or not</span>
+        <span class="d">Above the authority limit it stops and briefs a human. Below it, it commits.</span></div>
+      <div class="step"><span class="n">06</span><span class="t">Record</span>
+        <span class="d">Every detection, consideration, action and decision, with the reason attached.</span></div>
+    </div>
+    <div class="g3">
+      <div class="card ok"><div class="k">Time to a costed recovery plan</div><div class="stat sm ok">minutes</div>
+        <p class="small">Against a 40-hour manual baseline — and it runs on every signal, not the ones somebody has time for.</p></div>
+      <div class="card"><div class="k">Judgement calls per cycle</div><div class="stat sm">1</div>
+        <p class="small">Everything numerical is computed, not generated. See slide 14.</p></div>
+      <div class="card acc"><div class="k">Simultaneous disruptions</div><div class="stat sm acc">n</div>
+        <p class="small">Multiple risks are just multiple rows in a register. Nothing is hardcoded to one scenario.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>11 · Solution</span></div>
+</section>
+
+<!-- ═══ 12 · THE EIGHT MODULES ══════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">What is actually inside it</div>
+  <div class="body">
+    <h2>Eight modules. Each one exists because of a documented way this goes wrong.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:20%">Module</th><th style="width:37%">What it does</th><th style="width:43%">What happens in a company without it</th></tr>
+        <tr><td class="hd">Stock reconciliation</td><td>Takes the ERP figure, the warehouse figure and the figure implied by consumption — and plans on the <b>most pessimistic</b>.</td><td>The buyer plans on the ERP number. Replenishment fires days late; the first sign of trouble is an empty bin on the line.</td></tr>
+        <tr><td class="hd">Commitment parser</td><td>A reply counts only with a specific <b>date</b>, a specific <b>quantity</b> and <b>no hedging</b>.</td><td>“Trying to resolve, will update soon” is filed as a response. The delivery keeps counting as inbound stock and the shortage stays invisible.</td></tr>
+        <tr><td class="hd">Claim verifier</td><td>Checks any claim that goods shipped against the carrier record — and on a contradiction <b>keeps sourcing anyway</b>.</td><td>The dispatch claim is believed, alternate sourcing is stood down, and nothing arrives. This is the Ericsson decision.</td></tr>
+        <tr><td class="hd">Risk register</td><td>Working memory. Every risk carries its assumptions, each with an expiry.</td><td>The plan is made once and held past its expiry. Nobody notices the thing it depended on stopped being true.</td></tr>
+        <tr><td class="hd">Recovery allocator</td><td>Certification and quality gate <b>first</b>, then searches single-source, split and staged options across suppliers.</td><td>The quote table is sorted by unit price. Either an uncertified part enters a safety-critical assembly, or one vendor is asked to cover everything.</td></tr>
+        <tr><td class="hd">Cost of delay</td><td>Prices buying speed against the delay it avoids — including the option of moving a low-priority run for zero rupees.</td><td>Expediting becomes the reflex. Roughly half of emergency freight spend traces to a planning failure, not a logistics one.</td></tr>
+        <tr><td class="hd">Escalation brief</td><td>Cost, overage, impact if approved, <b>impact if rejected</b>, alternatives with reasons, residual risk, decide-by time.</td><td>The manager gets “urgent approval needed” with no cost and no consequence. Approval averages more than two business days.</td></tr>
+        <tr><td class="hd">Supplier memory</td><td>Hedging and contradictions attach to the supplier and feed straight back into the allocation maths.</td><td>Reliability is a number someone updates quarterly, if at all. The supplier who lied last month is scored the same as the one who did not.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>12 · Solution</span></div>
+</section>
+
+<!-- ═══ 13 · THE FOUR MOMENTS ═══════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">What you see in a live run</div>
+  <div class="body">
+    <h2>Four moments — each one a thing the existing stack cannot do.</h2>
+    <div class="g2">
+      <div class="card"><div class="chips"><span class="chip warn">Moment 1</span></div>
+        <h3 style="font-size:17px">“Your ERP is lying.”</h3>
+        <p class="small">The screen says 800 units. The warehouse says 390. Consumption since the last
+        update implies 304. It plans on <strong>304</strong> — unprompted — and says why.</p></div>
+      <div class="card"><div class="chips"><span class="chip bad">Moment 2 · the one that wins the room</span></div>
+        <h3 style="font-size:17px">“It says dispatched. The record says otherwise.”</h3>
+        <p class="small">The supplier claims the shipment left. The carrier record shows a label and no
+        pickup. It refuses the claim, cuts the supplier's reliability, removes the order from cover,
+        and <strong>keeps sourcing</strong>.</p></div>
+      <div class="card"><div class="chips"><span class="chip acc">Moment 3</span></div>
+        <h3 style="font-size:17px">“Don't expedite — split.”</h3>
+        <p class="small">Rejects the cheapest supplier on certification, splits across two vendors plus
+        stock, and delays a low-priority order instead of paying an expedite fee.
+        <strong>With the arithmetic on screen.</strong></p></div>
+      <div class="card"><div class="chips"><span class="chip ok">Moment 4</span></div>
+        <h3 style="font-size:17px">“A brief, not an alert.”</h3>
+        <p class="small">Cost crosses the threshold, so it stops and hands over one screen. You press
+        Approve or Reject — and on a rejection <strong>it goes back and finds something cheaper</strong>
+        rather than stalling.</p></div>
+    </div>
+    <div class="card soft"><p class="small"><strong>Every one of these is reproducible on a fresh
+    random seed, in front of you.</strong> Supplier names, quantities, thresholds and disruption
+    timing all change with the seed — which is the only convincing answer to “is this hardcoded?”</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>13 · Solution</span></div>
+</section>
+
+<!-- ═══ 14 · THE TRUST LINE ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The design decision that makes it deployable</div>
+  <div class="body">
+    <h2>The model decides <em>what to do next</em>. Code decides <em>what the numbers are</em>.</h2>
+    <div class="g2">
+      <div class="card acc"><div class="k">Given to the language model</div>
+        <ul class="small" style="padding-left:17px;line-height:1.7">
+          <li>Reading a hedge and knowing it is not a commitment</li>
+          <li>Judging that a claim is worth verifying before money moves</li>
+          <li>Choosing which of fifteen tools moves this situation forward</li>
+          <li>Writing an email that forces a supplier to give a real date</li>
+          <li>Judging whether a trade-off deserves human sign-off</li>
+        </ul></div>
+      <div class="card bad"><div class="k">Never given to the language model</div>
+        <ul class="small" style="padding-left:17px;line-height:1.7">
+          <li>Days of production coverage</li>
+          <li>Allocation of quantities across suppliers</li>
+          <li>Any cost, premium or fee total</li>
+          <li>Probability that a plan holds</li>
+          <li>Whether a cost crosses the approval threshold</li>
+        </ul>
+        <p class="small"><strong>Those are deterministic solvers it must call. It is instructed never to
+        state a figure it did not get from one.</strong></p></div>
+    </div>
+    <div class="card"><p style="font-size:16px"><strong>Why this matters commercially, not just technically:</strong>
+    a hallucinated coverage number is not a bad answer — it is an unexplainable purchase order. Every
+    figure in every brief traces to a named calculation with its inputs recorded, which is what an
+    internal auditor, a procurement committee and an AI-governance review each ask for first.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>14 · Solution</span></div>
+</section>
+
+<!-- ═══ 15 · TRUST ARCHITECTURE ═════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Governing an agent that spends money</div>
+  <div class="body">
+    <h2>Four controls, built in from the first commit — not added for compliance later.</h2>
+    <div class="g4">
+      <div class="card"><div class="k">01 · Authority limit</div>
+        <p class="small">A hard threshold. Below it the agent commits. Above it, execution is
+        <strong>refused in code</strong> until a human approval exists — not merely discouraged in a prompt.</p></div>
+      <div class="card"><div class="k">02 · Brief quality gate</div>
+        <p class="small">An escalation is <strong>rejected</strong> unless it carries cost, overage,
+        impact if approved, impact if rejected, alternatives with reasons and residual risk.
+        The agent cannot escalate to avoid deciding.</p></div>
+      <div class="card"><div class="k">03 · Evidence separation</div>
+        <p class="small">What a supplier <em>says</em> and what the record <em>shows</em> are different
+        data. Claims are verified against an independent source before money moves.</p></div>
+      <div class="card"><div class="k">04 · Append-only trail</div>
+        <p class="small">Nine kinds of event — detection, reasoning, action, decision, escalation,
+        contradiction, discrepancy, replan, disruption — each with the reasoning that produced it.
+        Exportable.</p></div>
+    </div>
+    <div class="card acc"><p style="font-size:16.5px"><strong>This is the wedge the research pointed
+    at:</strong> 88% of firms deploy supply-chain AI and 12% govern it. The scarce thing in 2026 is
+    not an agent that acts — it is an agent whose actions survive being questioned six weeks later.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>15 · Solution</span></div>
+</section>
+
+<!-- ═══ 16 · DIFFERENTIATION ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Where it sits</div>
+  <div class="body">
+    <h2>Against every other thing that claims to handle this.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:19%"></th><th>What it gives you</th><th>What it stops short of</th><th style="width:26%">KEEL's difference</th></tr>
+        <tr><td class="hd">ERP / MRP</td><td>The record, and an alert when a threshold breaks.</td><td>Any view on what to do. It also cannot tell you its own stock figure is wrong.</td><td>Reconciles the record against itself and plans on the pessimistic figure.</td></tr>
+        <tr><td class="hd">Control tower</td><td>Visibility across systems and lanes.</td><td>Driving action — only 22% are rated effective at it. Alert volume without decision throughput.</td><td>Ends in an executed plan or a signed-off brief, never in an alert.</td></tr>
+        <tr><td class="hd">SCRM platform</td><td>Entity-level supplier risk scores.</td><td>“Which of <em>my</em> orders stops, when, and what are my options?”</td><td>Part → order → revenue → costed recovery, in one loop.</td></tr>
+        <tr><td class="hd">Planning-suite agents</td><td>Agentic actions inside the suite.</td><td>Requires the suite. Deployed by 88%, governed by 12%.</td><td>Runs on a spreadsheet, and ships the governance as the product.</td></tr>
+        <tr><td class="hd">RPA / fixed workflow</td><td>Reliable repetition of a known sequence.</td><td>Anything the author did not anticipate. Disruption is definitionally that.</td><td>State-driven: it re-decides every cycle rather than following a branch.</td></tr>
+        <tr><td class="hd">A chatbot on the ERP</td><td>Answers a question you already knew to ask.</td><td>Noticing, deciding, acting, and being accountable for it.</td><td>Nobody has to ask. It works the queue and stops only when authority requires.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>16 · Solution</span></div>
+</section>
+
+<!-- ═══ 17 · DIVIDER: THE BRIEF ═════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:center;gap:18px">
+  <div class="eyebrow">Part three</div>
+  <h1 style="font-size:60px">Against the brief —<br>and beyond it</h1>
+  <p class="lede" style="font-size:20px;max-width:64ch">Every capability the problem statement asks
+  for, mapped to the thing that answers it. Then the work we did that <strong>nobody asked
+  for</strong>, and the reason each piece exists.</p>
+  <div class="foot"><span>KEEL · Business Case</span><span>17</span></div>
+</section>
+
+<!-- ═══ CAPABILITY COVERAGE ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Alignment · problem statement §4.1 – §4.5</div>
+  <div class="body">
+    <h2>Ten required capabilities. Ten answers, each a named component.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:6%">§</th><th style="width:20%">Required capability</th><th style="width:36%">How KEEL answers it</th><th>Evidence you can see in a run</th></tr>
+        <tr><td class="n">4.1</td><td class="hd">Autonomous monitoring</td><td>Every cycle re-reads inventory, usage, safety stock, open POs, delivery dates, mail, schedule, budget and thresholds — and computes <b>downstream</b> consequence, not just breach.</td><td>Risk register opens rows by itself, ranked by severity and time to stockout.</td></tr><tr><td class="n">4.2</td><td class="hd">Dynamic task decomposition</td><td>No scripted sequence. The next action is chosen from live state each cycle, so multiple simultaneous disruptions decompose naturally.</td><td>Change the seed or the scenario and the order of operations changes with it.</td></tr><tr><td class="n">4.3</td><td class="hd">Tool selection</td><td>One tool per cycle, chosen against the risk in focus; repeat calls with unchanged inputs are refused and the refusal is fed back.</td><td>Tool-call gauge in the header; “refused a repeat call” entries in the trail.</td></tr><tr><td class="n">4.4</td><td class="hd">Supplier communication</td><td>Real email semantics — threads, subjects, envelopes. It chases vague replies for a date <b>and</b> a quantity, and challenges contradictions.</td><td>The Mail screen, with every inbound reply tagged firm or not a commitment.</td></tr><tr><td class="n">4.5</td><td class="hd">Inventory &amp; production reasoning</td><td>Coverage from reconciled stock, walked day by day, catching both quantity shortfalls and <b>continuity breaks</b> before a deadline.</td><td>Coverage days, first stockout time, affected orders with revenue and slip.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>18 · Alignment</span></div>
+</section>
+
+<!-- ═══ CAPABILITY COVERAGE ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Alignment · problem statement §4.6 – §4.10</div>
+  <div class="body">
+    <h2>The second five — where most of the judgement actually lives.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:6%">§</th><th style="width:20%">Required capability</th><th style="width:36%">How KEEL answers it</th><th>Evidence you can see in a run</th></tr>
+        <tr><td class="n">4.6</td><td class="hd">Supplier &amp; RFQ evaluation</td><td>Price, lead time, reliability, quality, MOQ, availability, past performance, expedite terms — and splitting is searched, not hardcoded.</td><td>Three ranked plans, each with full arithmetic and a continuity probability.</td></tr><tr><td class="n">4.7</td><td class="hd">Constraint management</td><td>Budget, thresholds, certifications, quality floors, MOQ, deadlines, safety stock, lead times, tool-call budget and a cost-bearing clock.</td><td>Rejected options listed with reasons — including ones that were cheaper <em>and</em> faster.</td></tr><tr><td class="n">4.8</td><td class="hd">Replanning &amp; recovery</td><td>Assumptions carry expiry. Any external change unverifies them, reopens the affected risks and discards costed plans.</td><td>Press ⚡ Inject during a run and watch the register reopen.</td></tr><tr><td class="n">4.9</td><td class="hd">Human escalation</td><td>Only when a business rule requires it — and refused unless the brief is complete. A rejection reopens the risk with an instruction.</td><td>The approval screen; reject it and the agent finds a cheaper route.</td></tr><tr><td class="n">4.10</td><td class="hd">Audit trail</td><td>Append-only, nine event kinds, reasoning attached to each action, exportable as JSON.</td><td>The Audit screen, filterable to decisions only.</td></tr>
+      </table>
+    </div>
+    <div class="card acc"><p style="font-size:16px"><strong>The brief asks for an agent that can
+    “recover from uncertainty”.</strong> Every one of these five is a place where the honest answer is
+    “I do not know yet” — an unverified claim, an expired assumption, a rejected plan, a supplier who
+    will not commit. The system is built so that state is <em>representable</em> rather than papered over:
+    a risk stays open, an order stops counting toward cover, and the work continues elsewhere.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>19 · Alignment</span></div>
+</section>
+
+<!-- ═══ 19 · HIDDEN TESTS ═══════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Alignment · the ten hidden tests</div>
+  <div class="body">
+    <h2>Each hidden test has a module that exists specifically to pass it.</h2>
+    <div class="g2">
+      <div class="tw" style="padding-top:12px"><table class="xs">
+        <tr><th style="width:9%">#</th><th>The trap</th><th style="width:38%">What catches it</th></tr>
+        <tr><td class="n">1</td><td>Supplier confirms, then reneges</td><td class="hd">Commitment parser + supplier memory</td></tr>
+        <tr><td class="n">2</td><td>ERP overstates stock</td><td class="hd">Stock reconciliation</td></tr>
+        <tr><td class="n">3</td><td>Cheapest supplier fails quality</td><td class="hd">Constraint gate</td></tr>
+        <tr><td class="n">4</td><td>Reliable supplier short on quantity</td><td class="hd">Split allocator</td></tr>
+        <tr><td class="n">5</td><td>Fast supplier is unreliable</td><td class="hd">Continuity probability</td></tr>
+      </table></div>
+      <div class="tw" style="padding-top:12px"><table class="xs">
+        <tr><th style="width:9%">#</th><th>The trap</th><th style="width:38%">What catches it</th></tr>
+        <tr><td class="n">6</td><td>Demand rises mid-run</td><td class="hd">Assumption ledger + forced replan</td></tr>
+        <tr><td class="n">7</td><td>Expedite withdrawn</td><td class="hd">Cost of delay + re-solve</td></tr>
+        <tr><td class="n">8</td><td>Claim contradicts tracking</td><td class="hd">Claim verifier</td></tr>
+        <tr><td class="n">9</td><td>Cost exceeds approval limit</td><td class="hd">Escalation brief gate</td></tr>
+        <tr><td class="n">10</td><td>Production priority flips</td><td class="hd">Risk re-ranking + replan</td></tr>
+      </table></div>
+    </div>
+    <div class="card acc"><p style="font-size:16px"><strong>And all ten are available as a button.</strong>
+    Six of them can be fired into a live run from the console, so an evaluator does not have to take
+    our word for the recovery behaviour — <strong>they can break the world themselves and watch what happens.</strong></p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>20 · Alignment</span></div>
+</section>
+
+<!-- ═══ 20 · BEYOND THE BRIEF 1 ═════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Beyond the brief · 1 of 2 — making it real, not just correct</div>
+  <div class="body">
+    <h2>Six things the problem statement never asked for, and why each one is in the build.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:23%">What we added</th><th style="width:40%">Why we did it</th><th>What it unlocks</th></tr>
+        <tr><td class="hd">Spreadsheet as a first-class ERP<br><span class="tiny">import · export · template</span></td><td>The research says spreadsheets are still the most-used risk tool in 2026. A sandbox that only reads its own seeded JSON proves nothing about the buyer who actually has this problem.</td><td>Any plant can put <b>its own parts, suppliers and orders</b> in front of the agent in ten minutes — no integration, no IT project.</td></tr>
+        <tr><td class="hd">Live sheet connection<br><span class="tiny">file path or URL, re-read every cycle</span></td><td>Uploading a file is a one-off; a plant's workbook changes all day. A buyer editing a cell is a signal in exactly the way a supplier email is.</td><td>Edit a cell mid-run and the agent notices, states the change in plain English, throws away its costed plans and replans.</td></tr>
+        <tr><td class="hd">Suppliers as improvising agents<br><span class="tiny">four hidden personas</span></td><td>Scripted replies can be memorised, and they make evasion read like a canned string. Hidden personas — honest, optimistic, evasive, deceptive — improvise against ground truth they are told not to reveal.</td><td>Replies differ every run, so <b>nothing can be hardcoded against them</b>. It is the strongest available answer to “is this scripted?”</td></tr>
+        <tr><td class="hd">Human takeover portal<br><span class="tiny">a private link per supplier</span></td><td>The most honest test of a claim verifier is an adversary it has never seen. So we let one in.</td><td>An evaluator opens a link on their phone and <b>becomes the supplier</b> — stalling or lying in their own words. The agent cannot tell them from a persona.</td></tr>
+        <tr><td class="hd">Real email transport<br><span class="tiny">outbound + inbound webhook, off by default</span></td><td>To prove the sandbox boundary is a <b>configuration flag</b>, not an architectural limit. Envelopes and threading are genuine throughout.</td><td>Turn one variable on and the same messages go over real SMTP — to an address the operator owns, never to a supplier's. Replies flow back into the run.</td></tr>
+        <tr><td class="hd">Provider-agnostic model adapter</td><td>Vendor lock-in is a procurement objection, not just an engineering one.</td><td>Azure AI, OpenAI or any compatible endpoint — including a self-hosted model for a plant that will not send data outside its own network.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>21 · Beyond the brief</span></div>
+</section>
+
+<!-- ═══ 21 · BEYOND THE BRIEF 2 ═════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Beyond the brief · 2 of 2 — making it checkable</div>
+  <div class="body">
+    <h2>Five more, all built for the same reason: a claim you cannot test is marketing.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:23%">What we added</th><th style="width:40%">Why we did it</th><th>What it unlocks</th></tr>
+        <tr><td class="hd">The counterfactual engine<br><span class="tiny">“What it prevented”</span></td><td>ROI for this class of product is normally asserted. We compute it from the run's own opening snapshot — <b>before</b> the agent touched anything, because by the time you look, it has already fixed the problem.</td><td>A defensible savings number: believed vs actual coverage, when the buyer would have found out, downtime and panic-freight exposure, against what was actually spent.</td></tr>
+        <tr><td class="hd">The Engine Lab<br><span class="tiny">solvers with no agent attached</span></td><td>A sceptic's first question is whether the maths is real or the model is improvising numbers. So the maths is exposed directly, with dials.</td><td>Anyone can turn the stock, usage and lead-time dials and watch coverage, severity and commitment parsing respond — <b>with the agent switched off entirely</b>.</td></tr>
+        <tr><td class="hd">Disruption injection console<br><span class="tiny">six one-click world-breakers</span></td><td>The brief says the environment <em>should be allowed to change</em>. We made it changeable by the audience, mid-run, on stage.</td><td>Recovery behaviour becomes a demonstration rather than a claim — and every injection forces a genuine replan rather than a cosmetic one.</td></tr>
+        <tr><td class="hd">Implemented scorecard<br><span class="tiny">the rubric, in code</span></td><td>If continuity and cost are 55% of what matters, the system should measure itself against that continuously — not once, at the end, by hand.</td><td>Every run self-scores on six weighted lines with the working shown. Regressions surface immediately.</td></tr>
+        <tr><td class="hd">Ground-truth isolation<br><span class="tiny">enforced at three layers</span></td><td>A simulation that cannot lie to the agent cannot test it. Physical stock, hidden personas and true lead times exist — and are stripped from tool results, from the API response and from the browser.</td><td>Open the network tab during a demo and you find <b>nothing the agent could not see</b>. The test is honest by construction.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>22 · Beyond the brief</span></div>
+</section>
+
+<!-- ═══ 22 · WIDER AUDIENCE ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Why the extra work matters commercially</div>
+  <div class="body">
+    <h2>Each addition removes a different reason somebody could not use this.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">Removes: “we have no system to integrate with”</div>
+        <p class="small"><strong>Spreadsheet-native + live sync.</strong> The unserved mid-market —
+        no risk function, no planning suite, hundreds of suppliers — becomes reachable without an
+        integration project. This is the single largest audience expansion in the build.</p></div>
+      <div class="card"><div class="k">Removes: “we cannot let it act”</div>
+        <p class="small"><strong>Authority threshold, brief gate, audit trail, evidence separation.</strong>
+        Procurement committees, internal audit and AI-governance reviews all get what they ask for
+        first. 88% deploy, 12% govern — this lands on the right side of that.</p></div>
+      <div class="card"><div class="k">Removes: “we don't trust the numbers”</div>
+        <p class="small"><strong>Engine Lab + deterministic solvers + counterfactual.</strong>
+        A sceptical buyer can inspect the arithmetic without touching the agent, and the savings
+        figure is computed rather than claimed.</p></div>
+      <div class="card"><div class="k">Removes: “our data can't leave the building”</div>
+        <p class="small"><strong>Provider-agnostic adapter.</strong> Any OpenAI-compatible endpoint,
+        including a self-hosted model. Regulated and defence-adjacent manufacturers stay in scope.</p></div>
+      <div class="card"><div class="k">Removes: “suppliers won't co-operate”</div>
+        <p class="small"><strong>Portal + real email.</strong> A supplier answers by link or by simply
+        replying to an email. Nothing to install, no account to create — the lowest-friction path
+        that exists.</p></div>
+      <div class="card"><div class="k">Removes: “prove it isn't scripted”</div>
+        <p class="small"><strong>Seeds, personas, human takeover, injections.</strong> The system is
+        built to be attacked live. That is what converts a demo into due diligence.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>23 · Beyond the brief</span></div>
+</section>
+
+<!-- ═══ 23 · DIVIDER: VALUE ═════════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:center;gap:18px">
+  <div class="eyebrow">Part four</div>
+  <h1 style="font-size:64px">Value, market<br>and the path in</h1>
+  <p class="lede" style="font-size:20px;max-width:62ch">Where the money comes from, who signs for it,
+  and how an agent that spends money earns the right to do so.</p>
+  <div class="foot"><span>KEEL · Business Case</span><span>24</span></div>
+</section>
+
+<!-- ═══ 24 · VALUE MECHANICS ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Where the value actually comes from</div>
+  <div class="body">
+    <h2>Four sources — three of them are avoided losses, and one is avoided waste.</h2>
+    <div class="g4">
+      <div class="card bad"><div class="k">01 · Stoppage avoided</div>
+        <p class="small">The dominant term. Line-down cost per hour multiplied by the hours between
+        the stockout and the first realistic relief — plus the revenue on orders that miss.</p></div>
+      <div class="card warn"><div class="k">02 · Panic freight avoided</div>
+        <p class="small">Once the line is down, procurement pays whatever it takes. Emergency air on
+        the same lane runs far above standard; acting days earlier converts it into a normal order.</p></div>
+      <div class="card"><div class="k">03 · Expedite discipline</div>
+        <p class="small">Top performers hold expedite to ~3% of logistics cost; bottom performers
+        ~10%. Roughly half of expedite events trace to a planning failure. Pricing speed against the
+        delay it avoids — every time — is the control.</p></div>
+      <div class="card ok"><div class="k">04 · Buyer hours returned</div>
+        <p class="small">The 40-hour assessment collapses to minutes, and it runs on <em>every</em>
+        signal rather than the few somebody had time for. Procurement reports ~31% of its time on
+        manual process.</p></div>
+    </div>
+    <div class="card acc">
+      <div class="k">Worked example — from one live run, computed by the product itself</div>
+      <p class="small">A single component, a single delayed order. The ERP shows <b>8.9 days</b> of
+      cover; reconciled reality is <b>2.7 days</b>. Without intervention the buyer discovers this at
+      the stockout, the line is down until the incumbent's already-slipped delivery lands, and the
+      recovery is bought at emergency rates. <strong>KEEL commits a fraction of that exposure, days
+      earlier, inside the approval limit.</strong> The figures on the “What it prevented” screen are
+      recomputed live from that run's own opening snapshot — never hardcoded, and never taken from
+      the world after the agent has already repaired it.</p>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>25 · Value</span></div>
+</section>
+
+<!-- ═══ 25 · BENEFITS BY ROLE ═══════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Who feels the difference, and how</div>
+  <div class="body">
+    <h2>Three roles, three different arguments — all from the same run.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">The buyer / planner</div>
+        <ul class="small" style="padding-left:17px;line-height:1.65">
+          <li>Every vague email assessed, not just the ones with time</li>
+          <li>Coverage they can defend, on reconciled stock</li>
+          <li>Alternates already gated on certification and quality</li>
+          <li>Split-versus-expedite priced, with the arithmetic attached</li>
+          <li>The correspondence drafted and chased for them</li>
+        </ul></div>
+      <div class="card"><div class="k">The approver</div>
+        <ul class="small" style="padding-left:17px;line-height:1.65">
+          <li>A decision in 60 seconds instead of a two-day thread</li>
+          <li><b>Impact if rejected</b> stated, not just impact if approved</li>
+          <li>Alternatives listed with the reason each was turned down</li>
+          <li>Rejecting is productive: the risk reopens with an instruction</li>
+          <li>Fewer escalations, because the threshold is enforced in code</li>
+        </ul></div>
+      <div class="card"><div class="k">The business</div>
+        <ul class="small" style="padding-left:17px;line-height:1.65">
+          <li>Stoppages avoided, with the counterfactual computed</li>
+          <li>Emergency spend that survives an audit six weeks later</li>
+          <li>Supplier truth on record and priced into future allocation</li>
+          <li>A governance story that clears procurement review</li>
+          <li>No integration programme to fund before value appears</li>
+        </ul></div>
+    </div>
+    <div class="card soft"><p class="small"><strong>What it does not claim:</strong> it does not
+    replace the buyer, it does not learn between runs, it does not forecast demand, and it does not
+    move money or touch a live ERP. Authority above the threshold stays human — and the threshold is
+    a setting, not a promise.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>26 · Value</span></div>
+</section>
+
+<!-- ═══ 26 · MARKET ═════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Who this is for</div>
+  <div class="body">
+    <h2>Start where the pain is sharpest and the incumbent is a spreadsheet.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:20%">Segment</th><th style="width:26%">Why they hurt</th><th style="width:27%">Why they can adopt</th><th>Entry motion</th></tr>
+        <tr><td class="hd">Mid-market discrete manufacturers<br><span class="tiny">automotive &amp; EV components, industrial electronics</span></td><td>Hundreds of suppliers, single-source parts, certification gates, real line-down costs — and no risk function.</td><td>The workbook <em>is</em> the system of record, so there is nothing to integrate. Decision authority is short and local.</td><td>One plant, one component family, one buyer. Value visible in the first week.</td></tr>
+        <tr><td class="hd">Contract manufacturers &amp; Tier 1s</td><td>Their customer's line stopping is their commercial event. Penalty clauses make timing existential.</td><td>Already instrumented, but the decision loop is still manual and lives in email.</td><td>Land as the escalation and evidence layer above the existing ERP.</td></tr>
+        <tr><td class="hd">Enterprises with a planning suite</td><td>The suite plans; it does not challenge a supplier claim or hold an authority threshold with an audit trail.</td><td>Runs alongside rather than replacing. Reads exports; writes nothing without approval.</td><td>Governance and evidence layer for agent decisions — the unowned space.</td></tr>
+        <tr><td class="hd">Suppliers themselves<br><span class="tiny">expansion</span></td><td>When a customer goes dark, thousands of suppliers have no way to model the outage.</td><td>The portal side already exists as a product surface.</td><td>Downstream continuity — deliberately not in scope today.</td></tr>
+      </table>
+    </div>
+    <p class="src">Segment prioritisation follows the research severity ranking: impact-assessment gap as the product, sub-tier exposure as the later data moat, execution and qualification as the expansion path.</p>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>27 · Market</span></div>
+</section>
+
+<!-- ═══ 27 · ADOPTION PATH ══════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">How an agent earns the right to act</div>
+  <div class="body">
+    <h2>Nobody grants autonomy on day one. So the threshold starts at zero.</h2>
+    <div class="flow">
+      <div class="step"><span class="n">Stage 1</span><span class="t">Shadow</span>
+        <span class="d">Threshold at ₹0. It watches the real workbook, opens risks, computes coverage and drafts plans. It executes nothing. You compare its calls to yours.</span></div>
+      <div class="step"><span class="n">Stage 2</span><span class="t">Advisory</span>
+        <span class="d">It drafts supplier emails and approval briefs; a human sends and signs. The audit trail accumulates against real events.</span></div>
+      <div class="step llm"><span class="n">Stage 3</span><span class="t">Bounded autonomy</span>
+        <span class="d">A small threshold — one shift's worth of spend. It commits below it and briefs above it. Every commitment traceable.</span></div>
+      <div class="step"><span class="n">Stage 4</span><span class="t">Operating</span>
+        <span class="d">The threshold is tuned to observed performance. Escalation volume, not autonomy, becomes the metric people watch.</span></div>
+    </div>
+    <div class="g2">
+      <div class="card ok"><div class="k">Why this sequence works commercially</div>
+        <p class="small">Every stage produces evidence for the next. Shadow mode costs nothing and
+        proves the coverage maths against the buyer's own data — which is the objection that actually
+        blocks these deals, not the price.</p></div>
+      <div class="card"><div class="k">Why it works technically</div>
+        <p class="small">The threshold is already a first-class setting enforced in code, not a prompt
+        instruction. Stage 1 is <strong>the same product with one number set to zero.</strong></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>28 · Go-to-market</span></div>
+</section>
+
+<!-- ═══ 28 · BUSINESS MODEL ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Business model · a proposal, with its assumptions stated</div>
+  <div class="body">
+    <h2>Priced per site, against the loss it prevents — not per seat.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">Pilot</div><div class="stat sm">One plant</div>
+        <p class="small">Fixed fee, 6–8 weeks, shadow mode on the buyer's own workbook. Deliverable is
+        the counterfactual report on real disruptions that occurred during the window.</p>
+        <p class="tiny">Purpose: convert scepticism about the maths into evidence.</p></div>
+      <div class="card acc"><div class="k">Subscription</div><div class="stat sm acc">Per site</div>
+        <p class="small">Tiered on part numbers monitored and suppliers in scope. Includes the
+        approval workflow, audit export and supplier portal. Model cost is a pass-through line.</p>
+        <p class="tiny">Rationale: value scales with parts at risk, not with headcount — and the buying
+        team is deliberately small.</p></div>
+      <div class="card"><div class="k">Expansion</div><div class="stat sm">Per module</div>
+        <p class="small">Sub-tier exposure mapping, alternate-source qualification workflow, and
+        supplier-side continuity — each a separate later module with its own buyer.</p>
+        <p class="tiny">Sequenced after the core loop is trusted, never before.</p></div>
+    </div>
+    <div class="card warn">
+      <div class="k">Assumptions we would validate before committing to any of this</div>
+      <div class="g2" style="gap:14px">
+        <ul class="small" style="padding-left:17px;line-height:1.6">
+          <li>That a mid-market plant will price a prevented stoppage rather than a headcount saving</li>
+          <li>That workbook quality is good enough to run against without a cleanup project</li>
+          <li>That the buyer, not IT, can sign a per-site subscription</li>
+        </ul>
+        <ul class="small" style="padding-left:17px;line-height:1.6">
+          <li>That model cost per run stays small relative to a single avoided expedite</li>
+          <li>That supplier co-operation via link or email reply is acceptable to procurement</li>
+          <li>That shadow mode produces a defensible counterfactual within one quarter</li>
+        </ul>
+      </div>
+      <p class="tiny"><strong>Stated as assumptions on purpose.</strong> Pricing built on invented market
+      numbers is the fastest way to lose a room that knows the sector.</p>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>29 · Model</span></div>
+</section>
+
+<!-- ═══ 29 · MOAT ═══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Why this is defensible</div>
+  <div class="body">
+    <h2>The hard part is not the agent. It is everything that makes the agent's output survive scrutiny.</h2>
+    <div class="g2">
+      <div class="card"><div class="k">Easy to copy</div>
+        <ul class="small" style="padding-left:17px;line-height:1.7">
+          <li>Wiring a model to a set of procurement tools</li>
+          <li>A console that streams what the agent is doing</li>
+          <li>A prompt that says “be careful with supplier claims”</li>
+        </ul></div>
+      <div class="card acc"><div class="k">Hard to copy</div>
+        <ul class="small" style="padding-left:17px;line-height:1.7">
+          <li>Solvers that are <b>correct</b> — timing breaks as well as quantity gaps, MOQ, split search, continuity under supplier unreliability</li>
+          <li>An escalation format an approver actually signs, with impact-if-rejected</li>
+          <li>The discipline that no number is ever generated, only computed</li>
+          <li>An evidence model that separates what a supplier said from what the record shows</li>
+          <li>Accumulated supplier truth that feeds back into allocation</li>
+        </ul></div>
+    </div>
+    <div class="card soft"><p style="font-size:16px"><strong>The compounding asset is the decision
+    record.</strong> Every run adds evidence about which suppliers hedge, which claims fail
+    verification, and which recovery shapes held. That is institutional memory the research
+    specifically identifies as missing — the same disruption class gets re-solved from scratch every
+    time, by everyone.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>30 · Defensibility</span></div>
+</section>
+
+<!-- ═══ 30 · RISKS ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">What could go wrong, and what we already did about it</div>
+  <div class="body">
+    <h2>Risks, stated plainly.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:26%">Risk</th><th style="width:37%">Why it is real</th><th>Mitigation already in the build</th></tr>
+        <tr><td class="hd">The model states a wrong number</td><td>The failure mode that would end trust permanently, and the one language models are most prone to.</td><td>It is <b>forbidden from arithmetic</b>. Coverage, allocation, cost and probability come from deterministic solvers it must call.</td></tr>
+        <tr><td class="hd">It acts on a false supplier claim</td><td>Exactly the Ericsson failure, and suppliers have every incentive to sound confident.</td><td>Claims of fact are verified against an independent record before money moves — and a contradiction never stands down alternate sourcing.</td></tr>
+        <tr><td class="hd">It escalates everything, or nothing</td><td>Either destroys the value: one is alert fatigue again, the other is unauthorised spend.</td><td>Threshold enforced in code; briefs rejected when incomplete; a risk waiting on a human is deprioritised so work continues elsewhere.</td></tr>
+        <tr><td class="hd">Runaway cost or a decision loop</td><td>An agent that re-reads the same data forever is expensive and useless.</td><td>Hard tool-call budget, a repeat-call governor that refuses and re-asks with the earlier result, and a clock that makes acting cost more than reading.</td></tr>
+        <tr><td class="hd">Buyer data is too messy to run on</td><td>Mid-market workbooks are inconsistent by nature.</td><td>A published template, a tolerant importer, and a reconciliation model that <b>expects</b> the numbers to disagree and reports the disagreement.</td></tr>
+        <tr><td class="hd">Incumbents ship the same thing</td><td>Kinaxis, o9, Blue Yonder, SAP and Oracle are all moving.</td><td>They require the suite. The unserved segment has no suite — and the governance layer is the part they have consistently under-built.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>31 · Risk</span></div>
+</section>
+
+<!-- ═══ 31 · STATUS ═════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">What exists today</div>
+  <div class="body">
+    <h2>Not a prototype of an idea — a working application you can open.</h2>
+    <div class="g2">
+      <div class="tw" style="padding-top:12px"><table class="xs">
+        <tr><th>Built and running</th><th style="width:24%">Status</th></tr>
+        <tr><td>Agent loop: perceive → decide → act → record</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Fifteen tools across read, solve and act</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Four deterministic solvers, unit-tested</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Risk register with expiring assumptions</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Approval workflow with brief quality gate</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Supplier portal with human takeover</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Spreadsheet import, export and live sync</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Audit trail, scorecard, counterfactual</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Seven scenarios, six live injections</td><td><span class="chip ok">shipped</span></td></tr>
+        <tr><td>Real email transport, off by default</td><td><span class="chip ok">shipped</span></td></tr>
+      </table></div>
+      <div class="col">
+        <div class="card"><div class="k">Next, in order</div>
+          <ul class="small" style="padding-left:17px;line-height:1.7">
+            <li><b>Shadow mode on a real workbook</b> — one plant, one component family</li>
+            <li>Persistent supplier memory across runs, so reliability compounds</li>
+            <li>Multi-component allocation under a shared budget</li>
+            <li>Alternate-source qualification workflow (the slow loop the research flags)</li>
+            <li>Sub-tier exposure inference — the later data moat</li>
+          </ul></div>
+        <div class="card acc"><div class="k">Deliberately not built</div>
+          <p class="small">No chat interface. No demand forecasting. No carrier or route optimisation.
+          No live ERP writes. Each was considered and cut, because the value is in the decision loop
+          and everything else dilutes it.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>32 · Status</span></div>
+</section>
+
+<!-- ═══ 32 · CLOSE ══════════════════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:space-between">
+  <div class="eyebrow">In closing</div>
+  <div class="col" style="gap:22px">
+    <h1 style="font-size:52px;max-width:22ch">Ericsson did not lack data.<br>It lacked a second opinion
+    that arrived in time.</h1>
+    <p class="lede" style="font-size:21px;max-width:66ch">Every layer the industry has built since
+    optimises for seeing further. The thing that decided a $2.34bn outcome was whether anyone
+    challenged one estimate, quantified the exposure, and put a real decision in front of a person
+    while it still mattered.</p>
+    <p class="lede" style="font-size:21px;max-width:66ch"><strong>That work is bounded, repetitive,
+    evidence-based — and it is done today by a human, in forty hours, only when there is time.</strong></p>
+  </div>
+  <div class="g3">
+    <div class="card"><div class="k">The product</div><p class="small">The decision loop, not another alert.</p></div>
+    <div class="card"><div class="k">The wedge</div><p class="small">The mid-market that runs on a workbook.</p></div>
+    <div class="card"><div class="k">The moat</div><p class="small">Evidence, governance, and a decision record that compounds.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>33 · Close</span></div>
+</section>
+
+<!-- ═══ 33 · SOURCES ════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Sources &amp; method</div>
+  <div class="body">
+    <h2>Where each number came from — and how to read it.</h2>
+    <div class="g2">
+      <div class="card"><div class="k">Peer-reviewed / documented case</div>
+        <ul class="small" style="padding-left:17px;line-height:1.65">
+          <li><b>65% of inventory records inaccurate</b> — DeHoratius &amp; Raman, <em>Management Science</em>, 2008 (~370,000 records)</li>
+          <li><b>Nokia / Ericsson, $2.34bn</b> — Philips Albuquerque fire, 17 Mar 2000; supply-chain risk literature (Sheffi)</li>
+          <li><b>Aisin Seiki, 1997</b> — 99% of Toyota's P-valves from one plant, ~1 day of stock, recovery via 62 suppliers in days</li>
+          <li><b>Nexperia, Oct 2025</b> — a $0.20 discrete stopped automotive lines; Honda guided a ~US$960m operating-profit impact</li>
+          <li><b>JLR, Sep 2025</b> — five-week shutdown; £196m in-quarter cost; ~£1.9bn modelled UK economic loss</li>
+        </ul></div>
+      <div class="card soft"><div class="k">Vendor and industry survey — directional, not audited</div>
+        <ul class="small" style="padding-left:17px;line-height:1.65">
+          <li>8.7 h to detect vs 40.9 h to assess impact</li>
+          <li>22% of &gt;$1B shippers rate their control tower effective at driving action</li>
+          <li>75% need 3–10 systems to make one supply-chain decision</li>
+          <li>88% deploy supply-chain AI, 12% govern it (IDC)</li>
+          <li>50% autonomous decisioning by 2030, from 5% in 2025 (Gartner projection)</li>
+          <li>Spreadsheets still the most-used supply-chain risk tool in 2026</li>
+          <li>Expedite spend: ~3% of logistics cost at top performers vs ~10% at the bottom; ~49% of expedite events trace to planning failure</li>
+          <li>~31% of procurement time on manual and paper process (Ivalua)</li>
+        </ul>
+        <p class="tiny"><strong>We label these separately on purpose.</strong> They are directionally
+        consistent across sources and good enough to choose a problem — not good enough to build a
+        revenue model on.</p></div>
+    </div>
+    <p class="src">Full research file: <b>docs/supply-chain-disruption-research.md</b> · problem → feature traceability: <b>docs/problem-to-feature-mapping.md</b> · architecture: <b>docs/ARCHITECTURE.md</b></p>
+  </div>
+  <div class="foot"><span>KEEL · Business Case</span><span>34 · Sources</span></div>
+</section>
+
+</body></html>

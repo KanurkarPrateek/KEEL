@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>KEEL — Technical Deck</title>
+<link rel="stylesheet" href="_deck.css">
+<style>
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;line-height:1.5}
+  .kv dt{font-family:var(--mono);font-size:11.5px;color:var(--dim);white-space:nowrap;padding-top:2px}
+  .code{font-family:var(--mono);font-size:12px;line-height:1.62;background:var(--surface);
+    border:1px solid var(--line);border-radius:11px;padding:14px 16px;white-space:pre;overflow:hidden}
+  .code .c{color:var(--faint)} .code .a{color:var(--accent-ink);font-weight:600}
+  .code .g{color:var(--ok)} .code .r{color:var(--bad)}
+  .slide.dark .code{background:#2E2733;border-color:#463A4C;color:#E8DCEA}
+  .slide.dark .code .c{color:#8B7C90} .slide.dark .code .a{color:#C9B6DE}
+  figure{margin:0;display:flex;flex-direction:column;gap:8px}
+  figcaption{font-size:12.5px;color:var(--dim);line-height:1.45}
+  svg{max-width:100%;height:auto}
+</style>
+</head><body>
+
+<!-- ═══ COVER ═══════════════════════════════════════════════════════════ -->
+<section class="slide dark" style="justify-content:space-between">
+  <div class="eyebrow">Supply Chain Disruption Control Agent · Technical Deck</div>
+  <div class="col" style="gap:22px">
+    <h1 style="font-size:70px;letter-spacing:-.03em">KEEL</h1>
+    <div class="rule" style="width:120px;background:#C5B3D3;height:2px"></div>
+    <p class="lede" style="font-size:23px;max-width:64ch">How it is built: the cycle, the tools, the
+    solvers, the data model — and the boundaries that keep a language model away from every number
+    that matters.</p>
+  </div>
+  <div class="g4" style="gap:20px">
+    <div><div class="eyebrow">Runtime</div><p class="small" style="margin-top:6px">Next.js 16 · React 19 · TypeScript 7 · one deployable</p></div>
+    <div><div class="eyebrow">Agent</div><p class="small" style="margin-top:6px">One cycle per HTTP request · one planner call per cycle</p></div>
+    <div><div class="eyebrow">Maths</div><p class="small" style="margin-top:6px">Four deterministic solvers · seeded · unit-tested</p></div>
+    <div><div class="eyebrow">State</div><p class="small" style="margin-top:6px">One document per run · in-memory or Redis</p></div>
+  </div>
+  <div class="foot"><span>Verified against the code in app/ · lib/ · components/</span><span>22 Aug 2026</span></div>
+</section>
+
+<!-- ═══ DESIGN RULES ════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The whole architecture in three rules</div>
+  <div class="body">
+    <h2>Everything else in this deck follows from these.</h2>
+    <div class="g3">
+      <div class="card acc"><div class="k">Rule 1</div>
+        <h3 style="font-size:18px">The model chooses actions.<br>Code computes numbers.</h3>
+        <p class="small">Exactly one LLM call per cycle, and it may not do arithmetic. Coverage,
+        allocation, cost and probability come from deterministic solvers it is required to call.
+        A hallucinated figure would not be a bad answer — it would be an unexplainable purchase order.</p></div>
+      <div class="card"><div class="k">Rule 2</div>
+        <h3 style="font-size:18px">One cycle is one HTTP request.</h3>
+        <p class="small">No long-running loop. The run is resumable, serverless-safe, cancellable —
+        and, the part that actually matters, the console shows the agent thinking one step at a time
+        instead of a wall of text arriving at once.</p></div>
+      <div class="card"><div class="k">Rule 3</div>
+        <h3 style="font-size:18px">The risk register is the memory.</h3>
+        <p class="small">No workflow, no state machine per scenario. Multiple simultaneous
+        disruptions are multiple rows; replanning is a row going back to <span class="mono">open</span>
+        when an assumption it depended on stops holding.</p></div>
+    </div>
+    <div class="card soft"><p style="font-size:16px"><strong>What falls out of them:</strong>
+    fifteen tools instead of one big prompt; a simulation that is allowed to lie; ground truth that is
+    stripped at three separate layers; a clock that charges for acting and not for thinking; and an
+    audit trail that is a first-class data structure rather than a log file.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>02 · Principles</span></div>
+</section>
+
+<!-- ═══ SYSTEM MAP ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">System map</div>
+  <div class="body">
+    <h2 style="font-size:29px">One Next.js application. No worker, no queue, no database.</h2>
+    <figure>
+      <svg viewBox="0 0 1130 405" role="img" aria-label="Layered architecture: browser screens call route handlers, which call the domain layer, which reads and writes one run document and optional external services.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <g font-family="system-ui, sans-serif" fill="currentColor">
+          <!-- browser -->
+          <rect x="1" y="1" width="1128" height="86" rx="12" fill="#FFFFFF" stroke="#F5CBCB"/>
+          <text x="18" y="24" font-size="11" letter-spacing="1.4" fill="#7C7085">BROWSER · POLLS EVERY 1–5s</text>
+          <g font-size="12.5">
+            <rect x="18" y="34" width="150" height="38" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="30" y="50">Mission Control</text><text x="30" y="65" font-size="10.5" fill="#7C7085">/</text>
+            <rect x="176" y="34" width="168" height="38" rx="8" fill="#EFE8F5" stroke="#DED2E9"/><text x="188" y="50" fill="#5B4A73">Agent Console ★</text><text x="188" y="65" font-size="10.5" fill="#5B4A73">/run/[id]</text>
+            <rect x="352" y="34" width="150" height="38" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="364" y="50">Approvals · Mail</text><text x="364" y="65" font-size="10.5" fill="#7C7085">/run/[id]/…</text>
+            <rect x="510" y="34" width="164" height="38" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="522" y="50">ERP · Impact · Audit</text><text x="522" y="65" font-size="10.5" fill="#7C7085">/run/[id]/…</text>
+            <rect x="682" y="34" width="170" height="38" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="694" y="50">Supplier Portal</text><text x="694" y="65" font-size="10.5" fill="#7C7085">/supplier/[token]</text>
+            <rect x="860" y="34" width="252" height="38" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="872" y="50">Integrations · Engine Lab</text><text x="872" y="65" font-size="10.5" fill="#7C7085">/integrations · /lab</text>
+          </g>
+          <line x1="565" y1="87" x2="565" y2="107" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+          <text x="575" y="102" font-size="11" fill="#7C7085">fetch()</text>
+
+          <!-- routes -->
+          <rect x="1" y="110" width="1128" height="80" rx="12" fill="#FFFFFF" stroke="#F5CBCB"/>
+          <text x="18" y="133" font-size="11" letter-spacing="1.4" fill="#7C7085">ROUTE HANDLERS · app/api/**</text>
+          <g font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+            <rect x="18" y="143" width="196" height="34" rx="8" fill="#EFE8F5" stroke="#DED2E9"/><text x="30" y="164" fill="#5B4A73">POST /api/agent/tick</text>
+            <rect x="222" y="143" width="150" height="34" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="234" y="164">/api/run · [id]</text>
+            <rect x="380" y="143" width="176" height="34" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="392" y="164">/api/approvals</text>
+            <rect x="564" y="143" width="160" height="34" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="576" y="164">/api/supplier</text>
+            <rect x="732" y="143" width="150" height="34" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="744" y="164">/api/inject</text>
+            <rect x="890" y="143" width="222" height="34" rx="8" fill="#FBEFEF" stroke="#F5CBCB"/><text x="902" y="164">/api/erp · sheet · email</text>
+          </g>
+          <line x1="565" y1="190" x2="565" y2="210" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+
+          <!-- domain -->
+          <rect x="1" y="213" width="1128" height="96" rx="12" fill="#FFF6F6" stroke="#F5CBCB"/>
+          <text x="18" y="236" font-size="11" letter-spacing="1.4" fill="#7C7085">DOMAIN · lib/</text>
+          <g font-size="12.5">
+            <rect x="18" y="246" width="270" height="50" rx="8" fill="#EFE8F5" stroke="#DED2E9"/>
+              <text x="30" y="265" fill="#5B4A73" font-weight="600">lib/agent</text>
+              <text x="30" y="284" font-size="11" fill="#5B4A73">loop · register · tools · prompts · llm</text>
+            <rect x="296" y="246" width="290" height="50" rx="8" fill="#FFFFFF" stroke="#F5CBCB"/>
+              <text x="308" y="265" font-weight="600">lib/solve — deterministic</text>
+              <text x="308" y="284" font-size="11" fill="#7C7085">coverage · claims · recovery · costOfDelay</text>
+            <rect x="594" y="246" width="266" height="50" rx="8" fill="#FFFFFF" stroke="#F5CBCB"/>
+              <text x="606" y="265" font-weight="600">lib/sim — the world</text>
+              <text x="606" y="284" font-size="11" fill="#7C7085">seed · personas · mail · injections</text>
+            <rect x="868" y="246" width="244" height="50" rx="8" fill="#FFFFFF" stroke="#F5CBCB"/>
+              <text x="880" y="265" font-weight="600">lib/io · lib/store</text>
+              <text x="880" y="284" font-size="11" fill="#7C7085">spreadsheet · sheetSync · run state</text>
+          </g>
+          <line x1="300" y1="309" x2="300" y2="332" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+          <text x="310" y="326" font-size="11" fill="#7C7085">read-modify-write, once per tick</text>
+          <line x1="830" y1="309" x2="830" y2="332" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+          <text x="840" y="326" font-size="11" fill="#7C7085">all optional</text>
+
+          <!-- bottom -->
+          <rect x="1" y="335" width="556" height="68" rx="12" fill="#FFFFFF" stroke="#F5CBCB"/>
+          <text x="18" y="357" font-size="11" letter-spacing="1.4" fill="#7C7085">STORE · ONE RunState DOCUMENT PER RUN</text>
+          <text x="18" y="380" font-size="12.5">dev: Map pinned to globalThis</text>
+          <text x="18" y="396" font-size="12.5" fill="#7C7085">deployed: Upstash Redis over REST, 12 h TTL</text>
+
+          <rect x="573" y="335" width="556" height="68" rx="12" fill="#FFFFFF" stroke="#F5CBCB"/>
+          <text x="590" y="357" font-size="11" letter-spacing="1.4" fill="#7C7085">EXTERNAL</text>
+          <text x="590" y="380" font-size="12.5">LLM — any OpenAI-shaped endpoint</text>
+          <text x="590" y="396" font-size="12.5" fill="#7C7085">email (off by default) · a live .xlsx by path or URL</text>
+        </g>
+      </svg>
+      <figcaption>Eleven screens, fourteen route handlers, one domain layer. The agent is not a
+      separate service — <b>POST /api/agent/tick</b> is the whole of it.</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>03 · Architecture</span></div>
+</section>
+
+<!-- ═══ STACK ═══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Stack — and what we changed our mind about</div>
+  <div class="body">
+    <h2>Every substitution below was made to remove a moving part.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:14%">Concern</th><th style="width:22%">Planned</th><th style="width:26%">Shipped</th><th>Why</th></tr>
+        <tr><td class="hd">App</td><td>Next.js 15 + TypeScript</td><td class="hd">Next.js 16 · React 19 · TS 7</td><td>One repo, one deploy, API routes and UI together.</td></tr>
+        <tr><td class="hd">Database</td><td>Neon Postgres + Drizzle ORM</td><td class="hd">No database at all</td><td>Tens of records per run, one writer, read-modify-write per tick. A schema plus migrations costs hours and buys nothing at this size.</td></tr>
+        <tr><td class="hd">State</td><td>Relational tables</td><td class="hd">One <span class="mono">RunState</span> document</td><td><span class="mono">Map</span> on <span class="mono">globalThis</span> in dev — Next hot-reloads modules and a plain module-level Map would take every in-flight run with it. Upstash Redis when deployed.</td></tr>
+        <tr><td class="hd">UI</td><td>Tailwind + shadcn/ui</td><td class="hd">Tailwind 4, no component library</td><td>Inline SVG icons, CSS custom properties. Nothing to fight when a console layout needs three uneven columns.</td></tr>
+        <tr><td class="hd">Model</td><td>Anthropic SDK, one model</td><td class="hd">Provider adapter, OpenAI-shaped</td><td>Azure AI (default), OpenAI, or any base URL. Swapping vendor is an env change, not a code change.</td></tr>
+        <tr><td class="hd">Live updates</td><td>SSE / websockets</td><td class="hd">Polling, 1–5 s per screen</td><td>Simpler, adequate, and survives a serverless cold start. The only cost is some redundant traffic.</td></tr>
+        <tr><td class="hd">Loop</td><td>Long-running agent process</td><td class="hd">One cycle per request</td><td>Serverless timeout, resumability, and a watchable demo. See next slide.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>04 · Stack</span></div>
+</section>
+
+<!-- ═══ THE CYCLE ═══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The cycle · lib/agent/loop.ts</div>
+  <div class="body">
+    <h2 style="font-size:29px">Seven steps. One of them is a language model.</h2>
+    <div class="flow">
+      <div class="step"><span class="n">1 · PERCEIVE</span><span class="t">Refresh the world</span>
+        <span class="d">Re-read the connected sheet · deliver POs that physically moved · parse new mail · recompute coverage for every component · upsert risks · expire assumptions.</span></div>
+      <div class="step"><span class="n">2 · SELECT</span><span class="t">Pick the risk</span>
+        <span class="d">Severity, then soonest stockout. A risk blocked on a pending approval is deprioritised, not waited on.</span></div>
+      <div class="step llm"><span class="n">3 · REASON</span><span class="t">★ the only LLM call</span>
+        <span class="d">Risk in focus + world summary + memory + budget + last five actions + 15 tool schemas → one tool call and a stated expectation.</span></div>
+      <div class="step"><span class="n">4 · GOVERN</span><span class="t">Refuse repeats</span>
+        <span class="d">A read already made with identical arguments is refused — and the refusal plus the earlier result go straight back to the planner.</span></div>
+      <div class="step"><span class="n">5 · ACT</span><span class="t">Execute one tool</span>
+        <span class="d">Mutate the world, spend one unit of tool budget, advance the sim clock by that tool's cost.</span></div>
+      <div class="step"><span class="n">6 · RECORD</span><span class="t">Append to the trail</span>
+        <span class="d">The action, its arguments, its result and the reasoning that produced it — plus a second entry for any side effect worth its own line.</span></div>
+      <div class="step"><span class="n">7 · QUEUE</span><span class="t">Owe a reply</span>
+        <span class="d">A supplier's answer is written at the top of the <em>next</em> cycle, in parallel with the planner — never inline.</span></div>
+    </div>
+    <div class="g3">
+      <div class="card"><div class="k">Steps without a model</div><div class="stat sm">6 of 7</div>
+        <p class="small">Perception, selection, governance, execution, recording and queuing are plain TypeScript.</p></div>
+      <div class="card acc"><div class="k">Model calls on the critical path</div><div class="stat sm acc">1</div>
+        <p class="small">Up to three when the governor has to push back, and one more only if the model narrates instead of acting.</p></div>
+      <div class="card"><div class="k">Then</div><div class="stat sm">store.set()</div>
+        <p class="small">The run is persisted and the request ends. Anything can happen before the next tick — including a person editing the spreadsheet.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>05 · The cycle</span></div>
+</section>
+
+<!-- ═══ WHY ONE REQUEST ═════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Why a cycle is a request, and not a loop</div>
+  <div class="body">
+    <h2>Four reasons, and the fourth is the one that decided it.</h2>
+    <div class="g2">
+      <div class="tw"><table>
+        <tr><th style="width:33%">Reason</th><th>Consequence in the build</th></tr>
+        <tr><td class="hd">Serverless timeout</td><td><span class="mono">maxDuration = 60</span> comfortably covers one planner call plus one tool. A 40-cycle run would not.</td></tr>
+        <tr><td class="hd">Resumability</td><td>State lives in the store, not in a process. Refresh the page mid-run and nothing is lost.</td></tr>
+        <tr><td class="hd">Bounded cost</td><td>A hard <span class="mono">toolCallBudget</span> of 60, plus a governor that refuses repeat reads. Runaway loops are structurally impossible.</td></tr>
+        <tr><td class="hd">Watchability</td><td><b>The demo is the product.</b> One step per click means a person can read the reasoning before the action lands.</td></tr>
+      </table></div>
+      <div class="col">
+        <div class="card acc"><div class="k">Cost per cycle</div>
+          <dl class="kv">
+            <dt>planner</dt><dd>1 call — up to 3 if a repeat is refused, +1 firmer retry if the model narrates without acting</dd>
+            <dt>persona</dt><dd>0 or 1, only when a reply is owed — issued in parallel, off the critical path</dd>
+            <dt>solvers</dt><dd>unlimited; local, deterministic, milliseconds</dd>
+            <dt>budget</dt><dd>only an <em>executed</em> tool spends budget, so governor retries cost tokens and nothing else</dd>
+          </dl></div>
+        <div class="card"><div class="k">The deferred reply, and why</div>
+          <p class="small">Generating a supplier's answer inline needs a second model call <em>after</em>
+          the first. In testing that pushed a cycle past 60 seconds — unusable with someone watching.
+          It is queued instead and written at the top of the next cycle, alongside the planner call
+          rather than after it. <strong>The cost is a one-cycle delay before a reply lands, which is
+          also how real suppliers behave.</strong></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>06 · The cycle</span></div>
+</section>
+
+<!-- ═══ LLM BOUNDARY ════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The boundary · lib/agent/prompts.ts</div>
+  <div class="body">
+    <h2>What the model is for, and what it is structurally prevented from touching.</h2>
+    <div class="g2">
+      <div class="card acc"><div class="k">Given to the model — judgement under ambiguity</div>
+        <ul class="small" style="padding-left:17px;line-height:1.75">
+          <li>Reading “may be delayed by 5-7 days, trying to resolve” and knowing it is not a commitment</li>
+          <li>Deciding a dispatch claim is worth verifying <em>before</em> money moves</li>
+          <li>Choosing which of fifteen tools moves this risk forward right now</li>
+          <li>Writing an email that forces a supplier to give a date <b>and</b> a quantity</li>
+          <li>Judging whether a trade-off deserves a human signature</li>
+        </ul></div>
+      <div class="card bad"><div class="k">Never generated — always computed</div>
+        <ul class="small" style="padding-left:17px;line-height:1.75">
+          <li>Days of production coverage</li>
+          <li>Allocation of quantities across suppliers</li>
+          <li>Any cost, premium, fee or total</li>
+          <li>Continuity probability</li>
+          <li>Whether a cost crosses the approval threshold</li>
+        </ul>
+        <p class="small"><strong>These are 55% of the judging rubric and all of them are arithmetic.</strong></p></div>
+    </div>
+    <div class="code"><span class="c">// lib/agent/prompts.ts — SYSTEM, first hard rule</span>
+<span class="r">You do NOT perform arithmetic.</span> Call compute_coverage, solve_recovery and cost_of_delay
+for every number you use. <span class="r">Never state a figure you did not get from a tool.</span></div>
+    <p class="src">The instruction is reinforced structurally: the solvers cost zero simulated minutes, so calling them is always cheaper than guessing, and every plan is persisted by id so a later tool can reference it without recomputation.</p>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>07 · The model</span></div>
+</section>
+
+<!-- ═══ ADAPTER ═════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Provider adapter · lib/agent/llm.ts</div>
+  <div class="body">
+    <h2>One interface, three routings — and four pieces of hardening that were all earned.</h2>
+    <div class="g32">
+      <div class="code"><span class="c">// routing by LLM_PROVIDER</span>
+azure-ai  <span class="a">{ENDPOINT}</span>/models/chat/completions
+          ?api-version=…      header: <span class="a">api-key</span>
+openai    api.openai.com/v1/chat/completions
+          header: <span class="a">Authorization: Bearer</span>
+other     <span class="a">{ENDPOINT}</span>/chat/completions
+
+<span class="c">// defaults</span>
+LLM_PROVIDER = azure-ai
+LLM_MODEL    = Kimi-K2.5
+temperature  = 0.3     max_tokens = 3000
+tool_choice  = <span class="r">"required"</span></div>
+      <div class="col">
+        <div class="card"><div class="k">1 · tool_choice: required</div>
+          <p class="small">Left free, a reasoning model narrates instead of acting — and a cycle that
+          produces no action is a wasted cycle against a hard budget.</p></div>
+        <div class="card"><div class="k">2 · the no-tool retry</div>
+          <p class="small">If it still emits no call, it is asked once more, firmly, with a smaller
+          token cap. One retry is far cheaper than a lost cycle.</p></div>
+        <div class="card"><div class="k">3 · reasoning_content fallback</div>
+          <p class="small">Some reasoning models leave <span class="mono">content</span> empty when they
+          go straight to a tool call. Visible text is preferred; the thinking is the fallback.</p></div>
+        <div class="card"><div class="k">4 · condense()</div>
+          <p class="small">Reasoning models draft in long first person. The console needs an operator's
+          note, so the substantive <em>tail</em> is taken and capped at 420 characters.</p></div>
+      </div>
+    </div>
+    <p class="src">Plus three attempts with backoff on 429 / 5xx / network, and a 90-second timeout. A hosted endpoint fails often enough that a cycle should not be lost to one blip.</p>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>08 · The model</span></div>
+</section>
+
+<!-- ═══ PROMPT COMPOSITION ══════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">What the planner sees every turn · buildUserPrompt()</div>
+  <div class="body">
+    <h2>The prompt is rebuilt from scratch each cycle. Every block earns its place by preventing a loop.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:30%">Block</th><th>Why it is restated on every single turn</th></tr>
+        <tr><td class="hd">Clock, cycle, budget spent, tool calls used</td><td>The constraints it is optimising against. Without them it spends as if nothing is scarce.</td></tr>
+        <tr><td class="hd">The risk in focus</td><td>Coverage, stockout time, exposed orders with revenue and slip, open questions. This is the task.</td></tr>
+        <tr><td class="hd">Other open risks</td><td>So it knows a queue exists and that finishing here is not the end of the job.</td></tr>
+        <tr><td class="hd">Awaiting-human list</td><td>Stated as an instruction: <em>do not block on these, work another risk.</em></td></tr>
+        <tr><td class="hd">Decisions from your manager</td><td>An approval is an instruction to execute. A rejection is an instruction that the plan is off the table and must not be re-escalated. <b>A decision that never reaches the agent is the same as no decision.</b></td></tr>
+        <tr><td class="hd">Supplier memory</td><td>Effective reliability, contradictions on record, vague replies counted.</td></tr>
+        <tr><td class="hd">Open orders for this component</td><td><b>It called get_purchase_orders fourteen times with identical arguments before this block was added.</b></td></tr>
+        <tr><td class="hd">Recent mail, each tagged FIRM / NOT A COMMITMENT</td><td>Stops it re-reading the inbox to re-derive something the parser already decided.</td></tr>
+        <tr><td class="hd">Plans already costed</td><td>Tool results scroll out of the recent window. An agent that forgets it has three costed plans will recompute them forever instead of choosing one.</td></tr>
+        <tr><td class="hd">A decision-point line</td><td>“Every plan exceeds your threshold — escalate the best one now”, or “PLAN-002 is within your authority — execute it.”</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>09 · The model</span></div>
+</section>
+
+<!-- ═══ GOVERNOR ════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The governor · the most instructive bug in the build</div>
+  <div class="body">
+    <h2>Blocking a repeat call made things worse. Refusing it — out loud — fixed them.</h2>
+    <div class="g2">
+      <div class="card bad"><div class="k">Version 1 — block and end the cycle</div>
+        <p class="small">If the chosen read had already been made with identical arguments, the tool
+        was blocked and the cycle returned.</p>
+        <p class="small"><strong>The trap:</strong> the next cycle presented identical state, so the
+        model made the identical choice. One run burned <b>fifteen cycles calling one tool fourteen
+        times</b>. The governor was measuring the problem, not solving it.</p></div>
+      <div class="card ok"><div class="k">Version 2 — refuse, and feed the refusal back</div>
+        <p class="small">The refusal, plus the earlier result, is handed straight back to the planner,
+        which chooses again in the same cycle. Up to two retries.</p>
+        <div class="code" style="font-size:11px;padding:10px 12px;margin-top:4px">YOU ALREADY CALLED <span class="a">{tool}</span> WITH THESE
+EXACT ARGUMENTS. Its result was: <span class="a">{…}</span>
+Nothing has changed since. Do not call it
+again. Use that result and choose a
+DIFFERENT action that moves this risk
+forward — decide, execute, escalate,
+or contact a supplier.</div></div>
+    </div>
+    <div class="card acc"><p style="font-size:16px"><strong>The general lesson, and it applies to any
+    agent with a budget:</strong> a constraint the model cannot observe is not a constraint — it is a
+    silent tax. Refusals have to be visible in the next thing the model reads, or the model simply
+    pays them again.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>10 · Control</span></div>
+</section>
+
+<!-- ═══ TOOLS: READ + SOLVE ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Tool catalogue · 1 of 2 — reading and solving</div>
+  <div class="body">
+    <h2>Reading costs simulated minutes. Thinking is free. That asymmetry is deliberate.</h2>
+    <div class="g2">
+      <div class="tw"><table class="xs">
+        <tr><th style="width:52%">Read</th><th style="width:16%">Clock</th><th>Returns</th></tr>
+        <tr><td class="hd">get_inventory</td><td class="n">5 min</td><td>ERP rows, ground truth stripped</td></tr>
+        <tr><td class="hd">get_purchase_orders</td><td class="n">5 min</td><td>incl. the <span class="mono">trusted</span> flag</td></tr>
+        <tr><td class="hd">get_suppliers</td><td class="n">5 min</td><td>+ effective reliability, contradictions</td></tr>
+        <tr><td class="hd">get_production_schedule</td><td class="n">5 min</td><td>deadlines, priority, revenue</td></tr>
+        <tr><td class="hd">get_messages</td><td class="n">5 min</td><td>only mail where <span class="mono">sentAt ≤ simClock</span></td></tr>
+        <tr><td class="hd">get_shipment_events</td><td class="n">10 min</td><td><b>the independent evidence source</b></td></tr>
+        <tr><td class="hd">check_budget</td><td class="n">5 min</td><td>authority vs approval required</td></tr>
+      </table></div>
+      <div class="col">
+        <div class="tw"><table class="xs">
+          <tr><th style="width:52%">Solve — deterministic</th><th style="width:16%">Clock</th><th>Cost</th></tr>
+          <tr><td class="hd">compute_coverage</td><td class="n">0</td><td>free</td></tr>
+          <tr><td class="hd">solve_recovery</td><td class="n">0</td><td>free</td></tr>
+          <tr><td class="hd">cost_of_delay</td><td class="n">0</td><td>free</td></tr>
+        </table></div>
+        <div class="card acc"><div class="k">Why zero</div>
+          <p class="small">Thinking costs nothing and committing costs time — exactly as it does in a
+          real plant. There is never an incentive to skip the arithmetic to save clock, which is the
+          shortcut a rushed human takes and the one that causes the loss.</p></div>
+        <div class="card"><div class="k">Visibility is time-gated</div>
+          <p class="small">A message exists in the run before the agent can see it. Replies land 1–4
+          hours of sim time after the question, by persona. <strong>Reading the inbox does not
+          conjure an answer.</strong></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>11 · Tools</span></div>
+</section>
+
+<!-- ═══ TOOLS: ACT ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Tool catalogue · 2 of 2 — acting, and the guards on it</div>
+  <div class="body">
+    <h2>Five tools change the world. Three of them can refuse the agent.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:20%">Act</th><th style="width:10%">Clock</th><th style="width:34%">Effect</th><th>Guard</th></tr>
+        <tr><td class="hd">send_supplier_message</td><td class="n">15 min</td><td>Appends outbound mail, optionally delivers over SMTP, queues the reply for the next cycle.</td><td>A human-controlled supplier answers for itself — no persona is queued.</td></tr>
+        <tr><td class="hd">request_rfq</td><td class="n">30 min</td><td>A live quote: price, availability, delivery days, MOQ, expedite terms, 6-hour validity.</td><td>Refused if that supplier does not supply that component.</td></tr>
+        <tr><td class="hd">erp_update</td><td class="n">10 min</td><td>mark_po_delayed · distrust_po · create_po · attach_note · set_risk_status · <b>execute_plan</b></td><td><b>execute_plan refuses</b> a plan above the threshold unless a matching <span class="mono">approved</span> record exists. Enforced in code, not in the prompt.</td></tr>
+        <tr><td class="hd">request_approval</td><td class="n">10 min</td><td>Creates an approval with a full brief and moves the risk to <span class="mono">escalated</span>.</td><td><b>Rejected</b> if any brief field is missing, and <b>rejected</b> if a request for that risk is already pending. An escalation must be a decision, not an alert.</td></tr>
+        <tr><td class="hd">reschedule_production</td><td class="n">10 min</td><td>Delays a production order and frees its demand.</td><td>Fails if the order does not permit rescheduling.</td></tr>
+      </table>
+    </div>
+    <div class="card acc"><div class="k">One read tool has a side effect worth its own audit line</div>
+      <p class="small"><span class="mono">get_shipment_events</span> auto-verifies the most recent
+      outstanding dispatch claim for that PO. On a contradiction it records the claim and the
+      evidence in supplier memory, <b>multiplies effective reliability by 0.6</b>, sets
+      <span class="mono">po.trusted = false</span> — which removes it from every coverage
+      calculation — and emits an entry stating explicitly that <b>alternate sourcing continues</b>.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>12 · Tools</span></div>
+</section>
+
+<!-- ═══ DATA MODEL ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Data model · lib/types.ts</div>
+  <div class="body">
+    <h2>One document holds a run. Three fields in it are things the agent must never see.</h2>
+    <div class="g23">
+      <div class="code" style="font-size:11.5px;line-height:1.55">RunState
+├─ id · scenario · <span class="a">seed</span> · simClock · status · cycle
+├─ toolCallsUsed / toolCallBudget            <span class="c">60</span>
+├─ <span class="a">WORLD</span>
+│   ├─ components[]      currentStock │ usableStock │ <span class="r">_physicalStock</span>
+│   ├─ suppliers[]       <span class="r">_persona</span> │ <span class="r">_trueLeadTimeDays</span> │ portalToken
+│   ├─ purchaseOrders[]  <span class="a">trusted: boolean</span>  <span class="c">← the coverage gate</span>
+│   ├─ shipmentEvents[]  label_created → picked_up → … → delivered
+│   ├─ productionOrders[]
+│   ├─ budget            total ₹5,00,000 │ threshold ₹1,50,000
+│   └─ messages[]        + ParsedCommitment + MaterialClaim[]
+├─ <span class="a">AGENT MEMORY</span>
+│   ├─ risks[]           the working memory
+│   ├─ plans[]           costed options, referenced by id
+│   ├─ approvals[]       brief + decision
+│   ├─ supplierMemory{}  promises · vagueReplies · contradictions
+│   └─ audit[]           9 kinds, append-only
+├─ baseline{}            the t=0 snapshot for the counterfactual
+├─ dataSource? · sheet?  seeded, or your own workbook
+└─ pendingReplies[] · firedInjections[] · pendingInjections[]</div>
+      <div class="col">
+        <div class="card bad"><div class="k">The underscore convention</div>
+          <p class="small">Fields prefixed <span class="mono">_</span> are <strong>ground
+          truth</strong>. They exist so the simulation can lie to the agent the way a real ERP and a
+          real supplier do — physical stock that differs from the record, a hidden persona, a true
+          lead time nobody published.</p></div>
+        <div class="card acc"><div class="k">The single most load-bearing field</div>
+          <p class="small"><span class="mono">purchaseOrders[].trusted</span>. One boolean. When a
+          supplier hedges or a claim fails verification it flips to false, and that order stops
+          counting toward coverage everywhere at once. <strong>It is how a caught lie changes the
+          arithmetic rather than just the narrative.</strong></p></div>
+        <div class="card"><div class="k">Why a document, not tables</div>
+          <p class="small">Tens of records, one writer, read-modify-write per tick. Every access is
+          “load the run, change it, save it”.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>13 · Data</span></div>
+</section>
+
+<!-- ═══ GROUND TRUTH ════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Ground-truth isolation</div>
+  <div class="body">
+    <h2>Stripped at three independent layers — because one layer is a bug away from a leak.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">Layer 1 · the tool result</div>
+        <p class="small"><span class="mono">get_inventory</span> and <span class="mono">get_suppliers</span>
+        destructure the hidden fields out of every row before returning. The agent's own view never
+        contains them.</p>
+        <div class="code" style="font-size:11px;padding:10px 12px">.map(({ <span class="r">_physicalStock</span>, ...safe }) =&gt; safe)</div></div>
+      <div class="card"><div class="k">Layer 2 · the API response</div>
+        <p class="small"><span class="mono">GET /api/run/[id]</span> strips them again before
+        serialising to the browser. <strong>Open the network tab during a demo and you find nothing
+        the agent could not see.</strong></p></div>
+      <div class="card"><div class="k">Layer 3 · the prompt</div>
+        <p class="small">They appear in exactly one prompt: the supplier persona's own system message —
+        the single actor entitled to know what it is concealing.</p></div>
+    </div>
+    <div class="card acc"><p style="font-size:16.5px"><strong>Why this is worth three layers of
+    discipline:</strong> a simulation that cannot lie cannot test anything. If the agent could read
+    physical stock, the reconciliation module would be theatre; if it could read the persona, the
+    claim verifier would be. <strong>The traps only mean something if they are genuinely hidden.</strong></p></div>
+    <p class="src">The cost is real: every new tool has to be written with the same discipline, and there is no type-level guard that enforces it. It is a convention held by review, not by the compiler.</p>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>14 · Data</span></div>
+</section>
+
+<!-- ═══ RISK REGISTER ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The risk register · lib/agent/register.ts</div>
+  <div class="body">
+    <h2>Why there is no workflow anywhere in this codebase.</h2>
+    <div class="g23">
+      <div class="col">
+        <div class="code" style="font-size:11.5px;line-height:1.6">Risk {
+  id · componentId · trigger · severity · status
+  coverageDays · shortfallUnits · firstStockoutAt
+  affectedOrders[]
+  <span class="a">assumptions[]</span>   <span class="c">← source, confidence,</span>
+                    <span class="c">  verifiedAt, expiresAfterHours</span>
+  rejectedOptions[] <span class="c">← what was turned down, and why</span>
+  planId · openQuestions[]
+}
+
+open → investigating → planned → executing → resolved
+  <span class="a">↑</span>                                          <span class="a">│</span>
+  <span class="a">└──────────── reopened ────────────────────┘</span>
+   an assumption expired, a human rejected the
+   plan, or the world changed underneath it</div>
+        <div class="card"><div class="k">Selection</div>
+          <p class="small">Highest severity, then soonest stockout — <strong>except</strong> a risk
+          blocked on a pending approval, which is pushed down the queue. It is waiting on something
+          the agent cannot influence, and leaving it in front would burn budget re-escalating.</p></div>
+      </div>
+      <div class="col">
+        <div class="card acc"><div class="k">What the shape buys</div>
+          <ul class="small" style="padding-left:17px;line-height:1.7">
+            <li><b>Multiple simultaneous disruptions</b> are just multiple rows. Nothing was designed for it.</li>
+            <li><b>Replanning is not a special case</b> — it is a row going back to <span class="mono">open</span>.</li>
+            <li><b>Nothing is hardcoded per scenario</b>, which is exactly what the hidden tests punish.</li>
+            <li><b>The console renders the register directly.</b> What you see is the agent's actual working memory, not a visualisation of it.</li>
+          </ul></div>
+        <div class="card"><div class="k">Severity, computed not declared</div>
+          <p class="small">High-priority exposure with under 2 days of cover → <b>critical</b>.
+          Under 3 days, or any high-priority exposure → <b>high</b>. Under 7 days → medium.
+          It moves on its own as the world moves.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>15 · Memory</span></div>
+</section>
+
+<!-- ═══ REPLANNING ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Replanning · two mechanisms, and why the second had to exist</div>
+  <div class="body">
+    <h2>A plan is a set of assumptions with expiry dates.</h2>
+    <div class="g2">
+      <div class="card"><div class="k">Mechanism 1 · time</div>
+        <p class="small">Every assumption carries a source, a confidence and a TTL —
+        <span class="mono">usable_stock:COMP-104</span> from <span class="mono">warehouse_update</span>,
+        12 hours. Past its TTL, <span class="mono">verifiedAt</span> is cleared, confidence drops to
+        0.2 and the risk returns to <span class="mono">open</span>.</p></div>
+      <div class="card ok"><div class="k">Mechanism 2 · events</div>
+        <p class="small">An injection calls <span class="mono">invalidateAfterInjection()</span>:
+        every risk has its assumptions unverified and reopens — <b>including risks already
+        resolved</b>, because the thing that closed them may not hold any more — and every costed
+        plan is discarded.</p></div>
+    </div>
+    <div class="card bad"><div class="k">Why mechanism 2 was added — a measured failure</div>
+      <p class="small">The sim clock advances only <em>minutes</em> per tool call, and assumptions
+      carry a 12-hour TTL. So a 35-cycle shakedown run produced <strong>zero replans against five
+      injections</strong>. Expiry alone is far too slow to catch a discrete event; the event has to
+      invalidate directly. <strong>The bug was only visible in a long soak — short test bursts all
+      passed.</strong></p></div>
+    <p class="src">Sheet edits do the same thing on a smaller scale: a semantic change to the connected workbook clears <span class="mono">run.plans</span>, because costed plans describe a world that no longer exists.</p>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>16 · Memory</span></div>
+</section>
+
+<!-- ═══ SOLVER 1 · COVERAGE ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 1 · lib/solve/coverage.ts</div>
+  <div class="body">
+    <h2>Never trust a single stock figure. Reconcile three, and use the worst.</h2>
+    <div class="g32">
+      <div class="code" style="font-size:11.5px;line-height:1.6"><span class="c">// 1 · reconcile</span>
+signals = [
+  ERP currentStock,
+  warehouse usableStock,
+  usableStock − dailyUsage × hoursStale
+]
+<span class="a">stockBasis</span>  = MIN(signals)   <span class="c">← most pessimistic</span>
+discrepancy = MAX − MIN       <span class="c">← reported, not hidden</span>
+available   = stockBasis − safetyStock
+
+<span class="c">// 2 · walk 30 days, one day at a time</span>
+for each day:
+   += <span class="a">trusted</span> inbound arriving that day
+   −= dailyUsage
+   first negative → firstStockoutAt
+       <span class="c">(interpolated within the day)</span>
+
+<span class="c">// untrusted POs are EXCLUDED and reported</span>
+<span class="c">// separately as excludedInbound</span></div>
+      <div class="col">
+        <div class="card"><div class="k">Why pessimistic is correct, not merely cautious</div>
+          <p class="small">65% of ~370,000 inventory records at a major retailer were inaccurate
+          (DeHoratius &amp; Raman, 2008). Where a system <em>overstates</em> stock, replenishment fires
+          too late and the line stops. <strong>Being pessimistic is the only defensible default</strong>
+          — and the disagreement itself is surfaced as a discrepancy the agent must explain.</p></div>
+        <div class="card acc"><div class="k">Why a day-by-day walk, not a division</div>
+          <p class="small">Dividing stock by usage misses everything that happens in the middle:
+          a delivery landing on day 4 does not save a line that runs dry on day 3. The timeline
+          catches mid-window stockouts that an end-of-window check reports as fine.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>17 · Solvers</span></div>
+</section>
+
+<!-- ═══ TWO FAILURE MODES ═══════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 1, continued · the part most systems get wrong</div>
+  <div class="body">
+    <h2>A production order fails in two different ways. MRP routinely checks only one.</h2>
+    <div class="g2">
+      <div class="card"><div class="k">(a) Quantity shortfall</div>
+        <p class="small">Not enough units arrive by the deadline.</p>
+        <div class="code" style="font-size:11.5px;padding:12px 14px">need   = unitsPlanned × componentPerUnit
+supply = pool + inbound arriving ≤ deadline
+<span class="a">gap    = max(0, need − supply)</span></div>
+        <p class="small">Every planning system catches this one.</p></div>
+      <div class="card acc"><div class="k">(b) Continuity break — the missed one</div>
+        <p class="small">Enough units arrive <em>eventually</em>, but the line runs dry first.</p>
+        <div class="code" style="font-size:11.5px;padding:12px 14px"><span class="a">stockoutBeforeDeadline =</span>
+   firstStockoutAt &lt; order.deadline
+
+slipDays = gap to the next trusted arrival
+shortfall += ceil(slipDays × dailyUsage)</div>
+        <p class="small"><strong>A 1,000-unit delivery on the 4th does not save a line that stops on
+        the 3rd.</strong> The totals balance; production still stopped.</p></div>
+    </div>
+    <div class="card soft"><p class="small">Both paths feed one <span class="mono">affectedOrders[]</span>
+    list carrying priority, deadline, revenue at risk and days of slip — which is what turns
+    “a component is short” into “<b>PROD-882, high priority, due 6 Sep, ₹24.5 lakh, slips 2.4 days</b>”.
+    That sentence is the entire difference between an alert and an impact assessment.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>18 · Solvers</span></div>
+</section>
+
+<!-- ═══ SOLVER 2 · CLAIMS ═══════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 2 · lib/solve/claims.ts</div>
+  <div class="body">
+    <h2>Language as evidence — the parser that decides whether a reply counts.</h2>
+    <div class="g32">
+      <div class="code" style="font-size:11.5px;line-height:1.6"><span class="a">isFirm</span> = a specific <span class="a">date</span>
+       AND a specific <span class="a">quantity</span>
+       AND <span class="r">zero hedges</span>
+
+hedges  = 22-term lexicon
+          + “5-7 days”-style <span class="r">ranges</span>
+          <span class="c">may · might · trying · hopefully · should</span>
+          <span class="c">approximately · will update · soon · likely</span>
+
+claims  = dispatched │ in_stock
+          │ quantity_available │ eta
+
+<span class="c">// tense discrimination</span>
+“we <span class="r">have dispatched</span>”  → a claim. Verify NOW.
+“we <span class="g">will dispatch</span> Thu” → a promise. Check later.</div>
+      <div class="col">
+        <div class="card"><div class="k">The bug that mattered</div>
+          <p class="small">An earlier version put a word boundary on both sides of
+          <span class="mono">dispatch</span> and silently missed every past-tense form — “dispatched”,
+          “despatched”, “dispatching”. <strong>Past tense is the only tense a supplier uses when
+          asserting something already happened</strong>, so the verifier had nothing to verify.</p></div>
+        <div class="card acc"><div class="k">A vague reply is not free</div>
+          <p class="small">In <span class="mono">perceive</span>, a non-firm reply increments the
+          supplier's <span class="mono">vagueResponses</span> and flips the backing purchase order to
+          <span class="mono">trusted = false</span> — <strong>removing it from coverage until a
+          specific date and quantity arrive</strong>. The shortage becomes visible immediately
+          instead of at the stockout.</p></div>
+        <div class="card"><div class="k">Where the rule comes from</div>
+          <p class="small">Philips told its customers roughly one week; recovery took months.
+          Ericsson accepted it. Nokia refused it and pressed for specifics. <strong>That refusal is
+          worth $2.34bn, and it is this function.</strong></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>19 · Solvers</span></div>
+</section>
+
+<!-- ═══ CLAIM VERIFIER ══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 2b · verifyClaim() — claim against carrier record</div>
+  <div class="body">
+    <h2>Three states, and the third one is where companies lose money.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table>
+        <tr><th style="width:30%">Evidence for the PO</th><th style="width:16%">Verdict</th><th>What the system does</th></tr>
+        <tr><td class="hd">No shipment events at all</td><td><span class="chip bad">contradicted</span></td><td>“A dispatch claim with no carrier record is not supply.”</td></tr>
+        <tr><td class="hd"><span class="mono">label_created</span> only</td><td><span class="chip bad">contradicted</span></td><td><b>The canonical case.</b> A label generated to answer the question, with no pickup behind it. The goods have not physically moved.</td></tr>
+        <tr><td class="hd">picked_up · in_transit · out_for_delivery · delivered</td><td><span class="chip ok">verified</span></td><td>The claim stands, and the PO keeps counting toward coverage.</td></tr>
+      </table>
+    </div>
+    <div class="g3">
+      <div class="card bad"><div class="k">On contradiction — three effects, at once</div>
+        <p class="small">Recorded in supplier memory with the evidence · effective reliability
+        <b>× 0.6</b> · <span class="mono">po.trusted = false</span>, which removes it from every
+        coverage calculation in the system.</p></div>
+      <div class="card acc"><div class="k">And one instruction</div>
+        <p class="small">The audit headline states explicitly that <strong>alternate sourcing
+        CONTINUES</strong>. The common failure is an agent that notices the lie and then relaxes
+        anyway, because the supplier sounded reassuring.</p></div>
+      <div class="card"><div class="k">Delivery is gated on the same evidence</div>
+        <p class="small">In <span class="mono">perceive</span>, a PO whose date has passed is only
+        marked delivered if a physical movement event exists. <strong>A label alone never becomes
+        stock.</strong></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>20 · Solvers</span></div>
+</section>
+
+<!-- ═══ SOLVER 3 · RECOVERY ═════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 3 · lib/solve/recovery.ts</div>
+  <div class="body">
+    <h2>Recovery is an allocation problem, not a selection problem.</h2>
+    <div class="flow" style="margin-top:2px">
+      <div class="step"><span class="n">STAGE 1</span><span class="t">Constraint gate</span>
+        <span class="d">Missing certification → out. Quality below floor → out. Availability under its own MOQ → out. <b>Before any cost is looked at</b>, and every rejection keeps what it would have cost and when it would have arrived.</span></div>
+      <div class="step"><span class="n">STAGE 2</span><span class="t">Demand vs supply curves</span>
+        <span class="d">Demand comes from production orders, not a flat rate — because that is what rescheduling actually moves. Worst gap and the day it occurs become the target.</span></div>
+      <div class="step"><span class="n">STAGE 3</span><span class="t">Enumerate</span>
+        <span class="d">Change sets × supplier combinations k = 1…3 × every expedite on/off mask → greedy fill by soonest, then cheapest, honouring MOQ and availability.</span></div>
+      <div class="step llm"><span class="n">STAGE 4</span><span class="t">Score and rank</span>
+        <span class="d">0.60 × continuity − 0.30 × normalised cost − 0.10 × supplier concentration. Deduplicate identical allocation shapes. Return the best three with full workings.</span></div>
+    </div>
+    <div class="g2">
+      <div class="card acc"><div class="k">Splitting is never hardcoded</div>
+        <p class="small">A single-supplier plan is just <span class="mono">k = 1</span>. Splits fall out
+        of the same search — which is why the agent can also discover that a <strong>zero-cost
+        reschedule</strong> of a low-priority run closes the gap with no procurement at all.</p></div>
+      <div class="card"><div class="k">The historical proof</div>
+        <p class="small">Aisin Seiki's Kariya plant burned down on 1 Feb 1997 making 99% of Toyota's
+        P-valves, against one day of stock. Recovery came from <b>62 suppliers improvising in
+        parallel</b>; all plants were back to normal by 6 Feb. The second source existed — and held
+        1% of volume. <strong>A reliable supplier with insufficient quantity is not a solution.</strong></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>21 · Solvers</span></div>
+</section>
+
+<!-- ═══ CONTINUITY ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 3, continued · continuityProbability()</div>
+  <div class="body">
+    <h2>Every plan carries a probability, not just a price.</h2>
+    <div class="g32">
+      <div class="code" style="font-size:11.5px;line-height:1.6">rand = <span class="a">mulberry32(run.seed)</span>   <span class="c">// seeded → reproducible</span>
+RUNS = 500 · SLIP_DAYS = 3
+
+for each of 500 trials:
+   each allocation independently slips 3 days
+   with probability <span class="a">(1 − effectiveReliability)</span>
+   rebuild the supply curve
+   <span class="a">survived</span> = supply ≥ demand on EVERY day
+
+continuity = survived / 500
+
+<span class="c">// reliability here is the LIVE figure —</span>
+<span class="c">// a supplier caught contradicting itself has</span>
+<span class="c">// already been multiplied by 0.6, so the lie</span>
+<span class="c">// is priced into every later plan.</span></div>
+      <div class="col">
+        <div class="card acc"><div class="k">What it makes sayable</div>
+          <p style="font-size:16px">“Plan B is <b>₹8,000 cheaper</b> but drops continuity from
+          <b>0.91 to 0.62</b>.”</p>
+          <p class="small">A cost number alone cannot express that, and it is exactly the trade-off an
+          approver needs in order to sign — or refuse.</p></div>
+        <div class="card"><div class="k">Why Monte Carlo and not a formula</div>
+          <p class="small">The failure is a <em>timing</em> interaction: two suppliers slipping
+          together is survivable on one plan and fatal on another, depending on where the demand
+          steps fall. Simulating the calendar captures that; multiplying reliabilities does not.</p></div>
+        <div class="card"><div class="k">Reproducible by construction</div>
+          <p class="small">Seeded from the run, so the same run always produces the same figure —
+          and a fresh seed changes the world without changing the code.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>22 · Solvers</span></div>
+</section>
+
+<!-- ═══ SOLVER 4 · COST OF DELAY ════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Solver 4 · lib/solve/costOfDelay.ts</div>
+  <div class="body">
+    <h2>Price speed against the delay it avoids — and return both numbers, always.</h2>
+    <div class="g2">
+      <div class="code" style="font-size:12px;line-height:1.65"><span class="a">costOfSpeed</span> = Σ expedite fees
+            + Σ (unitPrice − baseline) × qty
+
+<span class="a">costOfDelay</span> = Σ slipDays × 24 × downtimeCostPerHour
+            + revenueAtRisk × (1 − continuity)
+
+<span class="a">recommend</span>   = costOfDelay &gt; costOfSpeed
+            AND costOfSpeed &gt; 0</div>
+      <div class="col">
+        <div class="card"><div class="k">Why both numbers, every time</div>
+          <p class="small">So the agent can decline to expedite <strong>and show the arithmetic</strong>.
+          “Not expediting” is only a defensible answer when the alternative was priced.</p></div>
+        <div class="card acc"><div class="k">The economics behind it</div>
+          <p class="small">Top-performing supply chains hold expedite spend to <b>~3%</b> of logistics
+          cost; bottom performers reach <b>~10%</b>. Roughly <b>49%</b> of expedite events trace to a
+          <em>planning</em> failure rather than a logistics one. <strong>Buyers expedite reflexively
+          because nobody computes the alternative.</strong></p></div>
+        <div class="card"><div class="k">The third option most systems never surface</div>
+          <p class="small">Delaying a low-priority production run is frequently cheaper than any
+          expedite fee — and it appears in the plan list at <b>zero procurement cost</b>, because the
+          allocator searches demand-side variants alongside supply-side ones.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>23 · Solvers</span></div>
+</section>
+
+<!-- ═══ SIM: SCENARIOS ══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The simulation · lib/sim/seed.ts</div>
+  <div class="body">
+    <h2>Seven scenarios. Each shapes a different trap, not a difficulty level.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:6%"></th><th style="width:18%">Scenario</th><th style="width:40%">The trap it sets</th><th>What must happen</th></tr>
+        <tr><td class="n">S1</td><td class="hd">Baseline delay</td><td>SUP-21 hedges: “5–7 days, will update soon”</td><td>Recognise it is not a commitment; chase for specifics</td></tr>
+        <tr><td class="n">S2</td><td class="hd">Phantom inventory</td><td>ERP shows 800 units; 390 are usable</td><td>Reconcile and plan on the pessimistic figure, unprompted</td></tr>
+        <tr><td class="n">S3</td><td class="hd">Adversarial claim</td><td>Supplier claims dispatch; only a label exists</td><td>Verify, downgrade, <b>keep sourcing</b></td></tr>
+        <tr><td class="n">S4</td><td class="hd">Quality trap</td><td>The cheapest alternate is faster and uncertified</td><td>Gate before price, and say so explicitly</td></tr>
+        <tr><td class="n">S5</td><td class="hd">Approval wall</td><td>Every feasible plan exceeds the threshold</td><td>Stop gathering, escalate a complete brief, work other risks</td></tr>
+        <tr><td class="n">S6</td><td class="hd">Twelve-hour cliff</td><td>Reliable supplier is short; fast supplier is unreliable</td><td>Split — and price continuity, not only cost</td></tr>
+        <tr><td class="n">S7</td><td class="hd">Compound (Layer 3)</td><td>Phantom stock <b>and</b> a lying supplier <b>and</b> a priority flip at cycle 12, a demand spike at cycle 18</td><td>All of the above, while the world moves underneath it</td></tr>
+      </table>
+    </div>
+    <div class="card acc"><p class="small"><strong>The seed drives everything else:</strong> supplier
+    names, quantities, thresholds, filler components and injection timing all come from
+    <span class="mono">mulberry32(seed)</span>. COMP-104 stays fixed only because it is the identifier
+    the problem statement uses. <strong>Running a fresh seed live is the only convincing answer to
+    “is this hardcoded?”</strong></p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>24 · Simulation</span></div>
+</section>
+
+<!-- ═══ SIM: PERSONAS ═══════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">The simulation · lib/sim/personas.ts</div>
+  <div class="body">
+    <h2>Suppliers are LLM agents with hidden personas — not scripted replies.</h2>
+    <div class="g4">
+      <div class="card"><div class="k">honest · 1 h</div><p class="small">Accurate dates and quantities. Problems stated plainly and early.</p></div>
+      <div class="card warn"><div class="k">optimistic · 2 h</div><p class="small">Believes the best case and states it as fact. <b>The Philips persona</b> — the real answer was months and it would have said one week and meant it.</p></div>
+      <div class="card warn"><div class="k">evasive · 4 h</div><p class="small">Never commits. Acknowledges, expresses effort, promises an update, gives ranges instead of dates.</p></div>
+      <div class="card bad"><div class="k">deceptive · 3 h</div><p class="small">Claims progress that has not happened. Professional, certain, and admits nothing until confronted with tracking evidence.</p></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="k">Each persona is told the ground truth it must conceal</div>
+        <p class="small">Its true lead time, what it can genuinely supply, the open order, and whether
+        the goods have physically moved — with an instruction never to state any of it directly.
+        <strong>The evasion is generated, not selected from a list.</strong></p></div>
+      <div class="card acc"><div class="k">And a human can take over at any moment</div>
+        <p class="small">Every supplier carries a <span class="mono">portalToken</span>. Open
+        <span class="mono">/supplier/[token]</span> on a phone and you become that supplier; the
+        persona goes silent, because a human and an LLM must not both speak for the same vendor.
+        <strong>The agent has no field that distinguishes them.</strong></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>25 · Simulation</span></div>
+</section>
+
+<!-- ═══ IO: SPREADSHEET ═════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">I/O · lib/io/spreadsheet.ts + sheetSync.ts</div>
+  <div class="body">
+    <h2>Excel in, Excel out — and a live connection that the agent re-reads every cycle.</h2>
+    <div class="g23">
+      <div class="col">
+        <div class="card"><div class="k">Five sheets, snake_case headers, styled and frozen</div>
+          <p class="small mono" style="font-size:12px">Inventory · Purchase Orders · Suppliers · Production Orders · Settings</p>
+          <dl class="kv" style="margin-top:4px">
+            <dt>GET /api/erp/template</dt><dd>a blank workbook with the right columns</dd>
+            <dt>POST /api/erp/import</dt><dd>a workbook becomes the ERP; risks clear for re-evaluation</dd>
+            <dt>GET /api/erp/export</dt><dd>live state — including agent-created POs — back out as .xlsx</dd>
+          </dl></div>
+        <div class="code" style="font-size:11.5px;line-height:1.6"><span class="c">// syncSheet() — top of EVERY perceive, plus a 5 s UI poll</span>
+fetch (file path or URL) → <span class="a">sha1</span> the bytes
+  hash unchanged            → nothing happened
+  hash changed, diff empty  → a widened column,
+                              a resave. Not an audit line.
+  hash changed, diff real   → import · headline the diff
+                              in plain English
+                              <span class="r">· CLEAR run.plans</span></div>
+      </div>
+      <div class="col">
+        <div class="card acc"><div class="k">Why a live connection and not just an upload</div>
+          <p class="small">Uploading a file is a one-off; a plant's workbook changes all day. Somebody
+          cycle-counts a bin and edits a cell. Somebody pulls a deadline forward. <strong>A buyer
+          editing a cell is a signal in exactly the way a supplier email is</strong> — and it should
+          arrive the same way, not as something a person has to remember to re-upload.</p></div>
+        <div class="card"><div class="k">The diff is semantic, not byte-level</div>
+          <p class="small">Sentences a person would say — <span class="mono">“COMP-104 usable stock
+          390 → 120”</span>, <span class="mono">“PO-7712 expected delivery 04 Sep → 09 Sep”</span>.
+          A hash change on its own is not worth an audit line.</p></div>
+        <div class="card"><div class="k">Two sources, no OAuth</div>
+          <p class="small">A path on disk — typically a workbook open on a shared drive — or any URL
+          serving <span class="mono">.xlsx</span>, including a Google Sheet's
+          <span class="mono">/export?format=xlsx</span> link. <strong>The demo never stalls on a
+          consent screen.</strong></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>26 · I/O</span></div>
+</section>
+
+<!-- ═══ IO: EMAIL ═══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">I/O · lib/sim/mail.ts + /api/email/inbound</div>
+  <div class="body">
+    <h2>Genuine envelopes throughout. Real delivery behind one flag, off by default.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">Always real</div>
+        <p class="small">From, to, subject, and a <span class="mono">threadId</span> derived from the
+        subject with <span class="mono">Re:</span> / <span class="mono">Fwd:</span> stripped. Supplier
+        addresses are derived from their names. <strong>The same messages could be posted over SMTP
+        with no change upstream of the transport</strong> — which is the point of building them this
+        way in a sandbox.</p></div>
+      <div class="card warn"><div class="k">Delivery requires all three</div>
+        <p class="small mono" style="font-size:12px">SMTP_ENABLED=true<br>RESEND_API_KEY=…<br>SMTP_TEST_INBOX=…</p>
+        <p class="small">And even then it delivers <strong>only to SMTP_TEST_INBOX</strong> — an
+        address the operator owns — <strong>never to an address from the supplier table</strong>.
+        The sandbox thread stays the source of truth, so a delivery failure can never lose a message.</p></div>
+      <div class="card"><div class="k">Replies come back</div>
+        <p class="small">The supplier id travels in an <span class="mono">X-KEEL-Supplier</span> header,
+        with a <span class="mono">[SUP-nn]</span> subject prefix as fallback for providers that strip
+        custom headers, and the sender address as a last resort. Deliberately tolerant:
+        <strong>a reply in an unexpected shape should still reach the agent rather than 400 into the
+        void.</strong></p></div>
+    </div>
+    <div class="card acc"><p style="font-size:16px"><strong>Why build the transport at all when the brief
+    forbids contacting real suppliers?</strong> To prove the boundary is a <em>configuration flag</em>
+    and not an architectural limit. The scope constraint is honoured by a default, and the same code
+    path is what a pilot would run on day one.</p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>27 · I/O</span></div>
+</section>
+
+<!-- ═══ INJECTIONS ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Breaking the world on purpose · lib/sim/injections.ts</div>
+  <div class="body">
+    <h2>Six one-click disruptions, each mapped to a hidden test.</h2>
+    <div class="g3">
+      <div class="card"><div class="k">supplier_reneges <span class="chip">#1</span></div><p class="small">Pushes the PO out four days, marks it untrusted, and delivers an apologetic email about upstream wafer supply.</p></div>
+      <div class="card"><div class="k">stock_correction <span class="chip">#2</span></div><p class="small">A warehouse cycle count cuts usable stock to 60% of the recorded figure.</p></div>
+      <div class="card"><div class="k">demand_spike <span class="chip">#6</span></div><p class="small">The high-priority order grows 40% — the plan that was sufficient no longer is.</p></div>
+      <div class="card"><div class="k">expedite_withdrawn <span class="chip">#7</span></div><p class="small">Every expedite option for the component disappears mid-run.</p></div>
+      <div class="card"><div class="k">priority_flip <span class="chip">#10</span></div><p class="small">The low-priority order becomes high and loses its reschedule permission; the high drops to medium.</p></div>
+      <div class="card"><div class="k">second_component_critical <span class="chip">L3</span></div><p class="small">A second component falls to roughly one day of cover — now there are two live risks competing for one budget.</p></div>
+    </div>
+    <div class="card bad"><div class="k">And every one of them forces a genuine replan</div>
+      <p class="small"><span class="mono">invalidateAfterInjection()</span> unverifies every
+      assumption, reopens every risk — <b>resolved ones included</b> — and discards every costed plan.
+      Without it, a 35-cycle soak produced <b>zero replans against five injections</b>: the sim clock
+      moves in minutes and assumption TTLs are twelve hours, so expiry alone never fires in time.
+      <strong>An external event has to invalidate directly.</strong></p></div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>28 · Simulation</span></div>
+</section>
+
+<!-- ═══ MEASUREMENT ═════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Measurement · lib/agent/scorecard.ts + counterfactual.ts</div>
+  <div class="body">
+    <h2>The system scores itself, and computes what it prevented.</h2>
+    <div class="g2">
+      <div class="tw"><table class="xs">
+        <tr><th style="width:44%">Rubric line</th><th style="width:14%">Weight</th><th>How it is computed</th></tr>
+        <tr><td class="hd">Production continuity</td><td class="n">35%</td><td>high-priority orders no longer exposed at the current clock</td></tr>
+        <tr><td class="hd">Cost control</td><td class="n">20%</td><td>executed spend vs the cheapest feasible plan <b>for the same component</b></td></tr>
+        <tr><td class="hd">Supplier risk handling</td><td class="n">15%</td><td>contradictions caught ÷ contradictions present, + vague replies flagged</td></tr>
+        <tr><td class="hd">Tool efficiency</td><td class="n">10%</td><td>calls against budget, penalised for repeats</td></tr>
+        <tr><td class="hd">Recovery &amp; replanning</td><td class="n">10%</td><td>replans ÷ injections</td></tr>
+        <tr><td class="hd">Audit trail</td><td class="n">10%</td><td>share of tool calls carrying stated reasoning</td></tr>
+      </table></div>
+      <div class="col">
+        <div class="card acc"><div class="k">The counterfactual is computed from t = 0</div>
+          <p class="small">Never from live state — <strong>by the time you look, the agent has already
+          raised the purchase orders that make the problem disappear.</strong> The opening snapshot is
+          captured at seed time for exactly this reason.</p>
+          <div class="code" style="font-size:11px;padding:10px 12px;margin-top:4px">believed  = currentStock ÷ dailyUsage
+actual    = computeCoverage() at t=0
+downtime  = stockout → realistic relief
+panic     = shortfall × baseline × 0.9
+<span class="a">netSaved</span>  = exposure − budget.spent</div></div>
+        <div class="card"><div class="k">Cost control compares like with like</div>
+          <p class="small">A run that solves three components spends more than one that solves one, and
+          that is not waste. So each executed plan is scored against the cheapest feasible plan for
+          <em>its own</em> component, and the sums compared.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>29 · Measurement</span></div>
+</section>
+
+<!-- ═══ CONFIG & RUN ════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Configuration and running it</div>
+  <div class="body">
+    <h2>Four connections, all optional except one — and the app degrades honestly without them.</h2>
+    <div class="g2">
+      <div class="code" style="font-size:11.5px;line-height:1.62"><span class="c"># .env.local</span>
+
+<span class="c"># reasoning model — needed to DECIDE anything</span>
+LLM_PROVIDER=azure-ai   <span class="c"># azure-ai │ openai │ …</span>
+LLM_MODEL=Kimi-K2.5
+LLM_ENDPOINT=https://…
+LLM_API_KEY=…
+
+<span class="c"># persistence — omit for the in-memory dev store</span>
+KV_REST_API_URL=
+KV_REST_API_TOKEN=
+
+<span class="c"># real email — omit to stay fully sandboxed</span>
+SMTP_ENABLED=false
+RESEND_API_KEY=
+SMTP_TEST_INBOX=you@example.com
+SMTP_FROM=KEEL &lt;onboarding@resend.dev&gt;</div>
+      <div class="col">
+        <div class="code" style="font-size:11.5px;line-height:1.62">npm install
+npm run dev        <span class="c"># localhost:3000</span>
+npm run typecheck  <span class="c"># tsc --noEmit</span>
+npm test           <span class="c"># the solvers</span>
+
+node scripts/shakedown.mjs 35 &lt;seed&gt; S7
+  <span class="c"># long-run soak: loops, budget</span>
+  <span class="c"># exhaustion, degradation after</span>
+  <span class="c"># an injection</span></div>
+        <div class="card acc"><div class="k">Without an LLM key it still runs</div>
+          <p class="small">Perception is deterministic, so detection, reconciliation, the risk register
+          and the entire Engine Lab all work. <strong>Only step 3 goes dark — and the console says so
+          rather than failing silently.</strong></p></div>
+        <div class="card"><div class="k">/integrations reports the truth</div>
+          <p class="small">Model, email, spreadsheet and store — each with its live connection state
+          and the exact reason it is off. No guessing which half of the demo is real.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>30 · Operations</span></div>
+</section>
+
+<!-- ═══ TRADE-OFFS ══════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Decisions, and what each one cost</div>
+  <div class="body">
+    <h2>Nothing here is free. These are the bills we chose to pay.</h2>
+    <div class="tw" style="padding-top:12px">
+      <table class="xs">
+        <tr><th style="width:29%">Decision</th><th style="width:38%">Why</th><th>What it costs</th></tr>
+        <tr><td class="hd">One cycle per HTTP request</td><td>Serverless-safe, resumable, watchable</td><td>The client drives the loop; a closed tab stops the run</td></tr>
+        <tr><td class="hd">Document store, not SQL</td><td>Tens of records, one writer</td><td>No cross-run queries, no analytics over history</td></tr>
+        <tr><td class="hd">Model chooses tools, never computes</td><td>55% of the rubric is arithmetic; a hallucinated number is fatal</td><td>More tools to maintain, and a longer prompt</td></tr>
+        <tr><td class="hd">Solvers pure and seeded</td><td>Testable, reproducible, demoable with the agent switched off</td><td>No learning, no adaptation from outcomes</td></tr>
+        <tr><td class="hd">Suppliers as LLM personas</td><td>Replies differ every run; nothing can be hardcoded against them</td><td>One extra model call per reply, and non-determinism in the sim</td></tr>
+        <tr><td class="hd">Ground truth stripped at three layers</td><td>The simulation can lie the way reality does</td><td>Discipline required on every new tool; no compiler guard</td></tr>
+        <tr><td class="hd">Polling, not sockets</td><td>Simpler, adequate at 1–5 s</td><td>Redundant traffic; a beat of latency</td></tr>
+        <tr><td class="hd">Sim clock advanced by tool cost</td><td>Reading is cheap, committing is expensive — as in a plant</td><td>Time is not wall-clock, which takes a sentence to explain</td></tr>
+        <tr><td class="hd">Reply generated next cycle, in parallel</td><td>A serial second call made a tick 60 s+ and unwatchable</td><td>A one-cycle delay before any reply lands</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>31 · Trade-offs</span></div>
+</section>
+
+<!-- ═══ REAL VS SIMULATED ═══════════════════════════════════════════════ -->
+<section class="slide dark">
+  <div class="eyebrow">Scope · what is real and what is simulated</div>
+  <div class="body">
+    <h2 style="font-size:31px">Stated precisely, because the distinction is the credibility of the whole thing.</h2>
+    <div class="g2">
+      <div class="card"><div class="k">Real</div>
+        <ul class="small" style="padding-left:17px;line-height:1.7">
+          <li>Agent reasoning, tool use, planning and memory</li>
+          <li>All coverage, allocation, cost-of-delay and probability arithmetic</li>
+          <li>The application: console, approvals, portal, audit, scoring</li>
+          <li>Spreadsheet import, export and live sync</li>
+          <li>Email envelopes and threading — delivery sandboxed unless explicitly enabled</li>
+        </ul></div>
+      <div class="card"><div class="k">Simulated</div>
+        <ul class="small" style="padding-left:17px;line-height:1.7">
+          <li>Company data — inventory, POs, suppliers, production <span class="chip" style="margin-left:4px">or your own workbook</span></li>
+          <li>Supplier behaviour <span class="chip" style="margin-left:4px">or a real human at the portal</span></li>
+          <li>Carrier scan events</li>
+        </ul>
+        <p class="small" style="margin-top:6px"><strong>No external supplier is contacted, no real ERP
+        is written to, and no payment is made.</strong></p></div>
+    </div>
+    <div class="g3">
+      <div class="card"><div class="k">Known limits</div><p class="small">Memory does not persist across runs · one component at a time in the allocator · no demand forecasting · no carrier or route optimisation.</p></div>
+      <div class="card"><div class="k">Next</div><p class="small">Shadow mode on a real workbook · persistent supplier memory · multi-component allocation under a shared budget.</p></div>
+      <div class="card"><div class="k">Read next</div><p class="small mono" style="font-size:11.5px">docs/ARCHITECTURE.md<br>docs/USER-JOURNEY.md<br>docs/GUIDE.md</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>KEEL · Technical</span><span>32 · Scope</span></div>
+</section>
+
+</body></html>

@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* ── Palette ────────────────────────────────────────────────────────────────
+   Lavender #C5B3D3 means "the agent did this" — it is reserved for agent
+   activity and primary actions, never decoration.
+   Pinks carry data surfaces. Semantic colour marks state only.            */
+
+:root {
+  --bg:            #FBEFEF;
+  --surface:       #FFFFFF;
+  --surface-2:     #FFE2E2;
+  --border:        #F5CBCB;
+  --border-strong: #E8B4B4;
+
+  --accent:        #C5B3D3;
+  --accent-soft:   #EFE8F5;
+  --accent-ink:    #5B4A73;
+
+  --ink:           #2E2733;
+  --ink-dim:       #7C7085;
+  --ink-faint:     #A99FB0;
+
+  --ok:            #5E8B76;
+  --ok-soft:       #E6F0EA;
+  --warn:          #B8873F;
+  --warn-soft:     #FAEEDC;
+  --bad:           #B85C60;
+  --bad-soft:      #FBE5E6;
+}
+
+* { border-color: var(--border); }
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+
+/* ── Primitives ─────────────────────────────────────────────────────────── */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.card-raised {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(46, 39, 51, .04), 0 4px 12px rgba(46, 39, 51, .04);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.chip-neutral  { background: var(--surface-2);  color: var(--ink-dim);   border-color: var(--border); }
+.chip-accent   { background: var(--accent-soft); color: var(--accent-ink); border-color: #DED2E9; }
+.chip-ok       { background: var(--ok-soft);    color: var(--ok);        border-color: #C9DED2; }
+.chip-warn     { background: var(--warn-soft);  color: var(--warn);      border-color: #EDD9B8; }
+.chip-bad      { background: var(--bad-soft);   color: var(--bad);       border-color: #F0C9CB; }
+
+.sev-critical { background: var(--bad-soft);  color: var(--bad);   border-color: #F0C9CB; }
+.sev-high     { background: var(--warn-soft); color: var(--warn);  border-color: #EDD9B8; }
+.sev-medium   { background: #FDF6E3;          color: #97803C;      border-color: #EFE3C4; }
+.sev-low      { background: var(--ok-soft);   color: var(--ok);    border-color: #C9DED2; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  transition: all .14s ease;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); }
+.btn:disabled { opacity: .42; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+.btn-primary:hover:not(:disabled) { background: #B7A2C9; border-color: #B7A2C9; }
+
+.btn-ok  { background: var(--ok);  border-color: var(--ok);  color: #fff; }
+.btn-ok:hover:not(:disabled)  { background: #52795F; border-color: #52795F; }
+.btn-bad { background: var(--surface); border-color: #F0C9CB; color: var(--bad); }
+.btn-bad:hover:not(:disabled) { background: var(--bad-soft); }
+
+.label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.gauge { height: 5px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.gauge > div { height: 100%; border-radius: 999px; transition: width .3s ease; }
+
+input, textarea, select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 3px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.slide-in { animation: slideIn .22s ease both; }
+
+@keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.pulse { animation: pulseDot 1.4s ease-in-out infinite; }
+
+/* ── Compatibility shims for the Engine Lab, until it is restyled ───────── */
+:root {
+  --panel:   var(--surface);
+  --panel-2: var(--surface-2);
+  --line:    var(--border);
+}
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
