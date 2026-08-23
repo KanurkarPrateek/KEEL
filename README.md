@@ -20,19 +20,36 @@
 
 ---
 
-## Try it
+## Submission
 
 | | |
 |---|---|
-| **Live application** | **https://keel-one-azure.vercel.app** — pick **S7 Compound**, hit **⟳ New seed**, press **Run** |
+| **Project** | KEEL — Supply Chain Disruption Control Agent |
+| **Tagline** | *Never takes a supplier's word for it.* |
+| **Live application** | **https://keel-one-azure.vercel.app** |
 | **Landing page** | https://keel-landing-page-omega.vercel.app/ |
-| **Product Hunt** | https://www.producthunt.com/products/keel-4 |
-| **Source** | https://github.com/KanurkarPrateek/KEEL |
+| **Product Hunt** | https://www.producthunt.com/products/keel-4 — **12 upvotes** |
+| **Source code** | https://github.com/KanurkarPrateek/KEEL |
 | **Demo script** | [`DEMO-SCRIPT.md`](DEMO-SCRIPT.md) — nine minutes, beat by beat |
+| **Category** | Agentic AI · Supply Chain · B2B SaaS |
+| **Built with** | Next.js · TypeScript · Kimi K2.5 (Azure AI Foundry) · Supabase · Google Sheets |
+| **Status** | Live and deployed. 28-cycle validation at 0 errors, score 0.876. |
 
-**The 90-second version:** open the live app → **S7 Compound** → **Run** → let it work a minute →
-watch it catch the ERP discrepancy, then refuse a supplier's dispatch claim against the carrier
-record. Then open **What it prevented** to see what that was worth.
+### Try it in 90 seconds
+
+1. Open **[keel-one-azure.vercel.app](https://keel-one-azure.vercel.app)**
+2. Pick **S7 Compound** → hit **⟳ New seed** *(proof nothing is hardcoded)* → press **▶ Run**
+3. Watch it catch the inventory discrepancy — **8.9 days of stock becomes 1.7**
+4. Watch it refuse a supplier's *"shipment has been dispatched"* against the carrier record
+5. Open **What it prevented** to see what that was worth in rupees
+
+### Or break it yourself
+
+- **Lie to it.** Open the **Suppliers** page, click any supplier's link, and tell the agent whatever
+  you like. It checks what you say against the carrier record.
+- **Reject its plan.** When it asks for approval, say no. Watch it come back with something cheaper.
+- **Change the world mid-run.** Hit **⚡ Inject** and pick a disruption. Watch it replan.
+- **Use your own data.** **ERP Records** → connect a Google Sheet. Edit a cell; it notices in seconds.
 
 ---
 
