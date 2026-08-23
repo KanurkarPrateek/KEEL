@@ -7,9 +7,32 @@
 
 *Hackers Occupied Pune*
 
+### *Never takes a supplier's word for it.*
+
+**[▶ Live app](https://keel-one-azure.vercel.app)** ·
+**[Landing page](https://keel-landing-page-omega.vercel.app/)** ·
+**[Product Hunt](https://www.producthunt.com/products/keel-4)** ·
+**[Source](https://github.com/KanurkarPrateek/KEEL)**
+
 `8,552 lines of code · 25 routes · 15 tools · 12 modules · 28-cycle validation at 0 errors`
 
 </div>
+
+---
+
+## Try it
+
+| | |
+|---|---|
+| **Live application** | **https://keel-one-azure.vercel.app** — pick **S7 Compound**, hit **⟳ New seed**, press **Run** |
+| **Landing page** | https://keel-landing-page-omega.vercel.app/ |
+| **Product Hunt** | https://www.producthunt.com/products/keel-4 |
+| **Source** | https://github.com/KanurkarPrateek/KEEL |
+| **Demo script** | [`DEMO-SCRIPT.md`](DEMO-SCRIPT.md) — nine minutes, beat by beat |
+
+**The 90-second version:** open the live app → **S7 Compound** → **Run** → let it work a minute →
+watch it catch the ERP discrepancy, then refuse a supplier's dispatch claim against the carrier
+record. Then open **What it prevented** to see what that was worth.
 
 ---
 
@@ -103,7 +126,7 @@
 | **Willingness to pay** | Downtime runs **₹10,000–50,000/hour**<sup>[2]</sup>. One prevented stoppage pays for the year. |
 | **Pricing** | ₹50k paid pilot → ₹4–8 lakh/plant/year |
 | **Beachhead** | Auto components, Pune. 830 organised suppliers via ACMA.<sup>[19]</sup> |
-| **Status** | Working, deployed, persisted. 28-cycle validation at **0 errors**, score **0.876**. |
+| **Status** | **[Live](https://keel-one-azure.vercel.app)**. 28-cycle validation at **0 errors**, score **0.876**. |
 
 **The one-line differentiator:** every competitor tells you a problem exists. **KEEL decides what to do
 about it, does it, and can prove why.**
